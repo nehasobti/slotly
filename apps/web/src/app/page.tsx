@@ -265,7 +265,7 @@ export default function HomePage() {
       <main className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
           {filteredListings.map((listing) => (
-            <Link href="/login" key={listing.id} className="group block cursor-pointer">
+            <Link href={`/v/${listing.id}`} key={listing.id} className="group block cursor-pointer">
               {/* Image Aspect Box with Airbnb rounded corners & heart */}
               <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-slate-100 shadow-xs mb-3">
                 <div
