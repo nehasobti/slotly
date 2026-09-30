@@ -4,16 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ArrowLeft, User, Building2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -39,7 +30,12 @@ export default function RegisterPage() {
       if (res.error) {
         setError(res.error.message || "Failed to create account.");
       } else {
-        router.push(role === "vendor" ? "/dashboard/onboarding" : "/dashboard");
+        await authClient.signOut();
+        const targetUrl =
+          role === "vendor"
+            ? "/login?registered=true&role=vendor"
+            : "/login?registered=true";
+        router.push(targetUrl);
       }
     } catch (err: any) {
       setError(err?.message || "An unexpected error occurred.");
@@ -49,88 +45,122 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-lg border-slate-200">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Join Slotly</CardTitle>
-          <CardDescription>Create your account as a customer or vendor</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+    <div className="min-h-screen bg-[#F7F7F7] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-[#DDDDDD] shadow-[0_6px_20px_rgba(0,0,0,0.08)] overflow-hidden">
+        {/* Top Header */}
+        <div className="px-6 py-4 border-b border-[#EBEBEB] text-center relative flex items-center justify-center">
+          <Link
+            href="/"
+            className="absolute left-6 text-[#222222] hover:opacity-70 transition-opacity"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <span className="font-extrabold text-sm text-[#222222]">Finish signing up</span>
+        </div>
+
+        <div className="p-6 sm:p-8 space-y-6">
           {error && (
-            <div className="p-3 text-sm rounded bg-red-50 text-red-700 border border-red-200">
+            <div className="p-3 text-xs rounded-xl bg-red-50 text-red-700 border border-red-200 font-medium">
               {error}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
+          {/* Profile Choice Pills (Airbnb segmented control) */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F7F7F7] rounded-2xl border border-[#EBEBEB]">
             <button
               type="button"
-              className={`py-1.5 text-xs font-semibold rounded-md transition-all ${
+              className={`py-2 px-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 role === "customer"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-[#222222] shadow-xs"
+                  : "text-[#717171] hover:text-[#222222]"
               }`}
               onClick={() => setRole("customer")}
             >
-              Customer
+              <User className="w-3.5 h-3.5" />
+              <span>Customer</span>
             </button>
             <button
               type="button"
-              className={`py-1.5 text-xs font-semibold rounded-md transition-all ${
+              className={`py-2 px-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 role === "vendor"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-[#222222] shadow-xs"
+                  : "text-[#717171] hover:text-[#222222]"
               }`}
               onClick={() => setRole("vendor")}
             >
-              Vendor / Business
+              <Building2 className="w-3.5 h-3.5 text-[#FF385C]" />
+              <span>Host / Vendor</span>
             </button>
           </div>
 
-          <form onSubmit={handleRegister} className="space-y-3">
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">Full Name</label>
-              <Input
-                type="text"
-                placeholder="Jane Doe"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
+          <form onSubmit={handleRegister} className="space-y-4">
+            <div className="rounded-2xl border border-[#B0B0B0] overflow-hidden focus-within:border-black transition-colors">
+              <div className="p-3 border-b border-[#B0B0B0]">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block">
+                  Legal Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="First and last name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="w-full text-xs font-semibold text-[#222222] outline-none pt-0.5 bg-transparent"
+                />
+              </div>
+
+              <div className="p-3 border-b border-[#B0B0B0]">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  placeholder="you@domain.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full text-xs font-semibold text-[#222222] outline-none pt-0.5 bg-transparent"
+                />
+              </div>
+
+              <div className="p-3">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  placeholder="At least 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  className="w-full text-xs font-semibold text-[#222222] outline-none pt-0.5 bg-transparent"
+                />
+              </div>
             </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">Email</label>
-              <Input
-                type="email"
-                placeholder="you@domain.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">Password</label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Creating Account..." : "Create Account"}
-            </Button>
+
+            <p className="text-[11px] text-[#717171] leading-relaxed">
+              By selecting Agree and continue, I agree to Slotly&apos;s Terms of Service and
+              Privacy Policy.
+            </p>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 rounded-xl bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] hover:opacity-95 text-white font-extrabold text-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
+            >
+              {loading ? "Creating Account..." : "Agree and continue"}
+            </button>
           </form>
-        </CardContent>
-        <CardFooter className="justify-center text-sm text-slate-600">
-          Already have an account?{" "}
-          <Link href="/login" className="ml-1 text-blue-600 hover:underline font-medium">
-            Sign in
-          </Link>
-        </CardFooter>
-      </Card>
+
+          <div className="text-center text-xs text-[#717171]">
+            Already have an account?{" "}
+            <Link href="/login" className="font-extrabold text-[#222222] underline">
+              Log in
+            </Link>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

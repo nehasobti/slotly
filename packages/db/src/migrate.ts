@@ -36,7 +36,14 @@ async function runMigration() {
     console.log(`🔹 Running Drizzle migrations from: ${migrationsFolder}`);
     await migrate(db, { migrationsFolder });
 
-    // 3. Apply double-booking exclusion constraint if not present
+    // 3. Ensure Better Auth plugin columns exist
+    console.log("🔹 Ensuring Better Auth plugin columns exist...");
+    await client.query(`
+      ALTER TABLE "session" ADD COLUMN IF NOT EXISTS "impersonated_by" text;
+      ALTER TABLE "invitation" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+    `);
+
+    // 4. Apply double-booking exclusion constraint if not present
     console.log("🔹 Applying exclusion constraint on 'bookings'...");
     await client.query(`
       DO $$
