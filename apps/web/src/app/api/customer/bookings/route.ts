@@ -4,6 +4,8 @@ import { auth } from "@/lib/auth";
 import { db, eq, desc } from "@slotly/db";
 import { bookings, vendors, services, staff, reviews } from "@slotly/db/schema";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await auth.api.getSession({
     headers: await headers(),

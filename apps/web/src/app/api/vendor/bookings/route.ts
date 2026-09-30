@@ -42,6 +42,8 @@ async function resolveCurrentVendor(session: any) {
   return await getOrCreateCurrentVendor(orgId);
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const session = await auth.api.getSession({

@@ -45,6 +45,8 @@ const createStaffSchema = z.object({
   name: z.string().min(2, "Staff member name must be at least 2 characters"),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await auth.api.getSession({
     headers: await headers(),

@@ -3,6 +3,8 @@ import { db, eq } from "@slotly/db";
 import { bookings, vendors, services, staff, users, reviews } from "@slotly/db/schema";
 import { VENDOR_CATALOG } from "@/lib/catalog";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);

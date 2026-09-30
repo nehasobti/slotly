@@ -11,6 +11,8 @@ const rescheduleSchema = z.object({
   newTimeSlot: z.string().min(3, "New time slot is required"), // "02:00 PM"
 });
 
+export const dynamic = "force-dynamic";
+
 export async function POST(request: Request) {
   try {
     const json = await request.json();
