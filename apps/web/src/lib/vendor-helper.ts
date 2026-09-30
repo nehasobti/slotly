@@ -1,6 +1,5 @@
-import { db } from "@slotly/db";
+import { db, eq } from "@slotly/db";
 import { vendors, organizations } from "@slotly/db/schema";
-import { eq } from "drizzle-orm";
 
 export async function getOrCreateCurrentVendor(organizationId: string) {
   // 1. Check if vendor record already exists for this organization

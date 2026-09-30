@@ -3,13 +3,8 @@
 import { useState } from "react";
 import { HostNavbar } from "@/components/host-navbar";
 import {
-  Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  User,
-  ShieldCheck,
-  CheckCircle2,
 } from "lucide-react";
 
 export default function CalendarPage() {

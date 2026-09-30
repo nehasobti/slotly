@@ -5,14 +5,9 @@ import { HostNavbar } from "@/components/host-navbar";
 import {
   Plus,
   Users,
-  Clock,
   Trash2,
-  Calendar,
   X,
-  ShieldCheck,
-  CheckCircle2,
   AlertCircle,
-  UserCheck,
 } from "lucide-react";
 
 interface WorkingHourItem {

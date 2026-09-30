@@ -1,14 +1,7 @@
 "use client";
 
 import { HostNavbar } from "@/components/host-navbar";
-import {
-  IndianRupee,
-  TrendingUp,
-  Download,
-  ShieldCheck,
-  ArrowUpRight,
-  Sparkles,
-} from "lucide-react";
+import { Download } from "lucide-react";
 
 export default function EarningsPage() {
   const payouts = [

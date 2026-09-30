@@ -2,18 +2,10 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { SignOutButton } from "@/components/sign-out-button";
 import {
-  Calendar,
-  Users,
-  Briefcase,
-  TrendingUp,
   Clock,
   ShieldCheck,
-  CheckCircle2,
-  ExternalLink,
   Plus,
-  ArrowRight,
   Star,
   Sparkles,
 } from "lucide-react";

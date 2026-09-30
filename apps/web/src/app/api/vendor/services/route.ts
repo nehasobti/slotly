@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { db } from "@slotly/db";
+import { db, eq, and, desc } from "@slotly/db";
 import { services } from "@slotly/db/schema";
 import { getOrCreateCurrentVendor } from "@/lib/vendor-helper";
-import { eq, and, desc } from "drizzle-orm";
 import { z } from "zod";
 
 const createServiceSchema = z.object({

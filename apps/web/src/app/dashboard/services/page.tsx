@@ -5,12 +5,9 @@ import { HostNavbar } from "@/components/host-navbar";
 import {
   Plus,
   Clock,
-  IndianRupee,
   Trash2,
-  Sparkles,
   Layers,
   X,
-  CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 
