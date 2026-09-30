@@ -287,6 +287,16 @@ export default function BookingConfirmationPage() {
             </Link>
 
             {status === "confirmed" && (
+              <a
+                href={`/api/bookings/ics?code=${code}`}
+                download={`${code}.ics`}
+                className="w-full sm:w-auto h-12 px-5 rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              >
+                <Calendar className="w-3.5 h-3.5 text-[#717171]" /> Add to Calendar (.ics)
+              </a>
+            )}
+
+            {status === "confirmed" && (
               <button
                 onClick={handleCancelBooking}
                 disabled={cancelling}

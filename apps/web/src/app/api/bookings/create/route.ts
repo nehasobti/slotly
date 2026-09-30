@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { db, eq, and } from "@slotly/db";
 import { bookings, vendors, services, staff, users, organizations } from "@slotly/db/schema";
 import { VENDOR_CATALOG } from "@/lib/catalog";
+import { sendBookingConfirmationEmail } from "@/lib/email";
 import { z } from "zod";
 
 const createBookingSchema = z.object({
@@ -191,6 +192,20 @@ export async function POST(request: Request) {
         customerNote: data.customerNote || null,
       })
       .returning();
+
+    // Trigger transactional confirmation pass email
+    sendBookingConfirmationEmail({
+      customerEmail: data.customerEmail,
+      customerName: data.customerName,
+      bookingCode: randomCode,
+      vendorName: vendorRecord[0]?.name || VENDOR_CATALOG[data.vendorSlug]?.name || data.vendorSlug,
+      vendorAddress: vendorRecord[0]?.address || VENDOR_CATALOG[data.vendorSlug]?.area || "Bangalore",
+      serviceName: data.serviceName,
+      staffName: data.staffName,
+      startsAt,
+      priceRupees: data.priceRupees,
+      paymentMode: data.paymentMode,
+    }).catch((e) => console.warn("Background confirmation email failed:", e));
 
     return NextResponse.json({
       success: true,

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { db, eq } from "@slotly/db";
 import { bookings } from "@slotly/db/schema";
 import { canCancel, calculateRefundAmount } from "@slotly/core";
+import { sendBookingCancellationEmail } from "@/lib/email";
 import { z } from "zod";
 
 const cancelSchema = z.object({
@@ -75,6 +76,15 @@ export async function POST(request: Request) {
       })
       .where(eq(bookings.id, booking.id))
       .returning();
+
+    // Trigger transactional cancellation notice
+    sendBookingCancellationEmail({
+      customerEmail: session?.user?.email || "customer@slotly.app",
+      customerName: session?.user?.name || "Customer",
+      bookingCode: booking.code,
+      vendorName: "Destination Venue",
+      serviceName: "Appointment",
+    }).catch((e) => console.warn("Cancellation email error:", e));
 
     return NextResponse.json({
       success: true,
