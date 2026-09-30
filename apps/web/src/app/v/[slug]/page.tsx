@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, use } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useRouter, useParams } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import {
   Star,
@@ -487,14 +487,10 @@ const VENDOR_CATALOG: Record<string, VendorDetail> = {
   },
 };
 
-export default function VendorStorefrontPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default function VendorStorefrontPage() {
   const router = useRouter();
-  const resolvedParams = use(params);
-  const slug = resolvedParams.slug;
+  const routeParams = useParams();
+  const slug = (routeParams?.slug as string) || "aura-luxury-spa";
 
   // Retrieve vendor from catalog or generate dynamic fallback from slug
   const vendor: VendorDetail = VENDOR_CATALOG[slug] || {
