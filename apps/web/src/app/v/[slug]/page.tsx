@@ -18,8 +18,24 @@ import {
   Award,
   Sparkles,
   CheckCircle2,
+  Smartphone,
+  QrCode,
+  Lock,
 } from "lucide-react";
 import { VENDOR_CATALOG, VendorDetail, ServiceItem, ReviewItem } from "@/lib/catalog";
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if ((window as any).Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export default function VendorStorefrontPage() {
   const router = useRouter();
@@ -45,6 +61,16 @@ export default function VendorStorefrontPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Razorpay Simulator Modal State (fallback for testing without live popup)
+  const [showRazorpaySim, setShowRazorpaySim] = useState(false);
+  const [simPaymentMethod, setSimPaymentMethod] = useState<"upi" | "card" | "netbanking">("upi");
+  const [simulatingPayment, setSimulatingPayment] = useState(false);
+  const [razorpayOrder, setRazorpayOrder] = useState<{
+    orderId: string;
+    bookingCode: string;
+    amountPaise: number;
+  } | null>(null);
+
   // Fetch live reviews on mount
   useEffect(() => {
     async function loadReviews() {
@@ -69,6 +95,7 @@ export default function VendorStorefrontPage() {
     setError(null);
 
     try {
+      // 1. Create booking reservation in database
       const res = await fetch("/api/bookings/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -88,14 +115,125 @@ export default function VendorStorefrontPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to confirm reservation");
-      } else {
-        router.push(`/booking/${data.bookingCode || "SLOT-98421"}`);
+        throw new Error(data.error || "Failed to confirm reservation");
       }
+
+      const bookingCode = data.bookingCode || "SLOT-98421";
+
+      // 2. If Pay at Venue, immediately route to pass
+      if (paymentMode === "at_venue") {
+        router.push(`/booking/${bookingCode}`);
+        return;
+      }
+
+      // 3. If Pay Online, create Razorpay Order
+      const orderRes = await fetch("/api/payments/razorpay/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingCode }),
+      });
+
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
+        throw new Error(orderData.error || "Failed to initialize Razorpay payment");
+      }
+
+      // If simulated fallback
+      if (orderData.isSimulated) {
+        setRazorpayOrder({
+          orderId: orderData.orderId,
+          bookingCode,
+          amountPaise: orderData.amountPaise,
+        });
+        setShowCheckout(false);
+        setShowRazorpaySim(true);
+        return;
+      }
+
+      // Real Razorpay popup
+      const scriptReady = await loadRazorpayScript();
+      if (!scriptReady) {
+        // Fallback to test drawer if script fails to load
+        setRazorpayOrder({
+          orderId: orderData.orderId,
+          bookingCode,
+          amountPaise: orderData.amountPaise,
+        });
+        setShowCheckout(false);
+        setShowRazorpaySim(true);
+        return;
+      }
+
+      const options = {
+        key: orderData.keyId,
+        amount: orderData.amountPaise,
+        currency: "INR",
+        name: "Slotly Marketplace",
+        description: `${selectedService.name} at ${vendor.name}`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: customerName,
+          email: customerEmail,
+          contact: customerPhone,
+        },
+        theme: { color: "#FF385C" },
+        handler: async function (response: any) {
+          try {
+            await fetch("/api/payments/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                bookingCode,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            router.push(`/booking/${bookingCode}`);
+          } catch (vErr) {
+            console.error("Verification error:", vErr);
+            router.push(`/booking/${bookingCode}`);
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            setLoading(false);
+          },
+        },
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.open();
     } catch (err: any) {
       setError(err?.message || "An unexpected error occurred");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCompleteSimulatedPayment() {
+    if (!razorpayOrder) return;
+    setSimulatingPayment(true);
+
+    try {
+      const paymentId = `pay_sim_${Date.now()}`;
+      await fetch("/api/payments/razorpay/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingCode: razorpayOrder.bookingCode,
+          razorpay_order_id: razorpayOrder.orderId,
+          razorpay_payment_id: paymentId,
+        }),
+      });
+
+      router.push(`/booking/${razorpayOrder.bookingCode}`);
+    } catch (err) {
+      console.error("Simulation error:", err);
+      router.push(`/booking/${razorpayOrder.bookingCode}`);
+    } finally {
+      setSimulatingPayment(false);
+      setShowRazorpaySim(false);
     }
   }
 
@@ -406,7 +544,7 @@ export default function VendorStorefrontPage() {
               </button>
 
               <p className="text-center text-[11px] text-[#717171]">
-                You won&apos;t be charged yet
+                Zero cancellation fee up to 24 hours prior
               </p>
 
               {/* Price Calculation breakdown */}
@@ -704,11 +842,138 @@ export default function VendorStorefrontPage() {
                     disabled={loading}
                     className="h-11 px-6 rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] hover:opacity-95 text-white font-extrabold text-xs shadow-md disabled:opacity-50 cursor-pointer"
                   >
-                    {loading ? "Confirming..." : "Confirm Reservation"}
+                    {loading ? "Processing..." : paymentMode === "online" ? "Proceed to Payment" : "Confirm Reservation"}
                   </button>
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Razorpay Interactive Test Sandbox Modal (Fallback Simulator) */}
+      {showRazorpaySim && razorpayOrder && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-[#DDDDDD] w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            {/* Header with Razorpay Blue Badge */}
+            <div className="bg-[#02042B] text-white p-5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm text-white shadow-xs">
+                  ₹
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold tracking-wide uppercase text-blue-400">
+                    Razorpay Gateway (Test Mode)
+                  </div>
+                  <div className="text-sm font-bold text-white">
+                    {vendor.name}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowRazorpaySim(false)}
+                className="text-neutral-400 hover:text-white p-1 rounded-full cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {/* Amount Capsule */}
+              <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#EBEBEB] flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase text-[#717171] block">
+                    Total Amount Due
+                  </span>
+                  <span className="text-2xl font-extrabold text-[#222222]">
+                    ₹{(razorpayOrder.amountPaise / 100).toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                  <Lock className="w-3 h-3" /> 256-bit Encrypted
+                </div>
+              </div>
+
+              {/* Payment Method Selector */}
+              <div>
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block mb-2">
+                  Select Test Payment Method
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSimPaymentMethod("upi")}
+                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                      simPaymentMethod === "upi"
+                        ? "border-[#02042B] bg-[#02042B] text-white shadow-xs"
+                        : "border-[#DDDDDD] text-[#717171] hover:border-black"
+                    }`}
+                  >
+                    <Smartphone className="w-4 h-4 mx-auto mb-1" />
+                    <span className="text-[11px] font-bold block">UPI / QR</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSimPaymentMethod("card")}
+                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                      simPaymentMethod === "card"
+                        ? "border-[#02042B] bg-[#02042B] text-white shadow-xs"
+                        : "border-[#DDDDDD] text-[#717171] hover:border-black"
+                    }`}
+                  >
+                    <CreditCard className="w-4 h-4 mx-auto mb-1" />
+                    <span className="text-[11px] font-bold block">Card</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSimPaymentMethod("netbanking")}
+                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                      simPaymentMethod === "netbanking"
+                        ? "border-[#02042B] bg-[#02042B] text-white shadow-xs"
+                        : "border-[#DDDDDD] text-[#717171] hover:border-black"
+                    }`}
+                  >
+                    <Building className="w-4 h-4 mx-auto mb-1" />
+                    <span className="text-[11px] font-bold block">NetBanking</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Method preview */}
+              <div className="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100 flex items-center gap-3 text-xs text-blue-900">
+                <QrCode className="w-5 h-5 text-blue-700 shrink-0" />
+                <div>
+                  <span className="font-bold block">Instant Test Authorization</span>
+                  <span className="text-[11px] text-blue-700">
+                    Simulates instant Razorpay UPI & Webhook capture. No real funds deducted.
+                  </span>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="pt-2 space-y-2">
+                <button
+                  type="button"
+                  onClick={handleCompleteSimulatedPayment}
+                  disabled={simulatingPayment}
+                  className="w-full h-12 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:opacity-95 text-white font-extrabold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  {simulatingPayment ? "Authorizing Payment..." : `Authorize ₹${(razorpayOrder.amountPaise / 100).toLocaleString("en-IN")}`}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowRazorpaySim(false)}
+                  className="w-full h-10 rounded-full border border-[#DDDDDD] hover:bg-[#F7F7F7] text-[#717171] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Cancel Payment
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

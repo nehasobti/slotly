@@ -256,12 +256,22 @@ export default function BookingConfirmationPage() {
               </div>
 
               <div className="flex items-start justify-between py-3 pt-4 border-t border-[#EBEBEB] text-sm">
-                <span className="font-extrabold text-[#222222]">Total Due</span>
-                <span className="font-extrabold text-[#222222]">
-                  ₹{booking ? (booking.pricePaise / 100).toLocaleString("en-IN") : "499"}{" "}
-                  <span className="text-xs font-normal text-[#717171] capitalize">
-                    ({booking?.paymentMode?.replace("_", " ") || "Pay at Venue"})
+                <div>
+                  <span className="font-extrabold text-[#222222] block">
+                    {booking?.paymentMode === "online" ? "Total Paid" : "Total Due"}
                   </span>
+                  <span className="text-[11px] text-[#717171] flex items-center gap-1 mt-0.5">
+                    {booking?.paymentMode === "online" ? (
+                      <span className="text-emerald-700 font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Paid Online via Razorpay
+                      </span>
+                    ) : (
+                      <span>Pay at Venue (Cash / UPI in store)</span>
+                    )}
+                  </span>
+                </div>
+                <span className="font-extrabold text-[#222222] text-base">
+                  ₹{booking ? (booking.pricePaise / 100).toLocaleString("en-IN") : "499"}
                 </span>
               </div>
             </div>
