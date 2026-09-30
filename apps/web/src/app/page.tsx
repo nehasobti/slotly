@@ -34,7 +34,7 @@ const CATEGORIES = [
 
 const LISTINGS = [
   {
-    id: "l1",
+    id: "aura-luxury-spa",
     name: "Aura Luxury Hair Lounge & Spa",
     area: "Indiranagar, Bangalore",
     distance: "1.2 km away",
@@ -48,7 +48,7 @@ const LISTINGS = [
     isGuestFavorite: true,
   },
   {
-    id: "l2",
+    id: "dr-rao-dental",
     name: "Dr. Rao's Multi-Specialty Dental Clinic",
     area: "Koramangala 4th Block, Bangalore",
     distance: "2.4 km away",
@@ -62,7 +62,7 @@ const LISTINGS = [
     isGuestFavorite: true,
   },
   {
-    id: "l3",
+    id: "apex-turf",
     name: "Apex FIFA 7v7 Astroturf Arena",
     area: "HSR Layout, Bangalore",
     distance: "3.1 km away",
@@ -76,7 +76,7 @@ const LISTINGS = [
     isGuestFavorite: false,
   },
   {
-    id: "l4",
+    id: "zenith-piano",
     name: "Zenith Master Piano & Vocal Studio",
     area: "Whitefield, Bangalore",
     distance: "4.8 km away",
@@ -90,7 +90,7 @@ const LISTINGS = [
     isGuestFavorite: true,
   },
   {
-    id: "l5",
+    id: "prana-yoga",
     name: "Prana Ashtanga Yoga & Sound Bath",
     area: "Jayanagar, Bangalore",
     distance: "1.8 km away",
@@ -104,7 +104,7 @@ const LISTINGS = [
     isGuestFavorite: false,
   },
   {
-    id: "l6",
+    id: "torque-detailing",
     name: "Torque Ceramic Detailing Studio",
     area: "Bellandur, Bangalore",
     distance: "5.2 km away",
@@ -118,7 +118,7 @@ const LISTINGS = [
     isGuestFavorite: true,
   },
   {
-    id: "l7",
+    id: "glow-skin",
     name: "Glow & Co. Ayurvedic Skin Clinic",
     area: "Malleshwaram, Bangalore",
     distance: "3.6 km away",
