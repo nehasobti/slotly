@@ -409,7 +409,8 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
-      </main>
+      )}
+    </main>
 
       {/* Airbnb Bottom Floating Guarantee Bar */}
       <section className="border-t border-[#EBEBEB] bg-[#F7F7F7] py-12 px-4 sm:px-8">
