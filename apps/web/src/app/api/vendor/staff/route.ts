@@ -1,0 +1,112 @@
+import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { db } from "@slotly/db";
+import { staff, workingHours } from "@slotly/db/schema";
+import { getOrCreateCurrentVendor } from "@/lib/vendor-helper";
+import { eq, and, desc } from "drizzle-orm";
+import { z } from "zod";
+
+const createStaffSchema = z.object({
+  name: z.string().min(2, "Staff member name must be at least 2 characters"),
+});
+
+export async function GET() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  const orgId = session?.session?.activeOrganizationId;
+  if (!session || !orgId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const vendor = await getOrCreateCurrentVendor(orgId);
+  const staffList = await db
+    .select()
+    .from(staff)
+    .where(eq(staff.vendorId, vendor.id))
+    .orderBy(desc(staff.createdAt));
+
+  // Fetch working hours for each staff member
+  const staffWithHours = await Promise.all(
+    staffList.map(async (member) => {
+      const hours = await db
+        .select()
+        .from(workingHours)
+        .where(eq(workingHours.staffId, member.id));
+      return { ...member, workingHours: hours };
+    })
+  );
+
+  return NextResponse.json({ staff: staffWithHours });
+}
+
+export async function POST(request: Request) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  const orgId = session?.session?.activeOrganizationId;
+  if (!session || !orgId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const json = await request.json();
+    const body = createStaffSchema.parse(json);
+
+    const vendor = await getOrCreateCurrentVendor(orgId);
+
+    const [newStaff] = await db
+      .insert(staff)
+      .values({
+        vendorId: vendor.id,
+        name: body.name,
+        isActive: true,
+      })
+      .returning();
+
+    // Initialize default working hours: Mon (1) to Sat (6), 09:00 to 18:00
+    const defaultHours = [1, 2, 3, 4, 5, 6].map((day) => ({
+      staffId: newStaff.id,
+      weekday: day,
+      startTime: "09:00:00",
+      endTime: "18:00:00",
+    }));
+
+    await db.insert(workingHours).values(defaultHours);
+
+    return NextResponse.json({ staff: newStaff }, { status: 201 });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err?.issues?.[0]?.message || err?.message || "Invalid payload" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  const orgId = session?.session?.activeOrganizationId;
+  if (!session || !orgId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "Staff ID is required" }, { status: 400 });
+  }
+
+  const vendor = await getOrCreateCurrentVendor(orgId);
+
+  await db
+    .delete(staff)
+    .where(and(eq(staff.id, id), eq(staff.vendorId, vendor.id)));
+
+  return NextResponse.json({ success: true });
+}

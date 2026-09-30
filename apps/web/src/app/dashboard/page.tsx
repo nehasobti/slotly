@@ -18,6 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { HostNavbar } from "@/components/host-navbar";
+
 export default async function DashboardPage() {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -38,50 +40,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F7F7] text-[#222222] font-sans antialiased">
-      {/* Airbnb Host Top Navigation */}
-      <header className="sticky top-0 z-40 bg-white border-b border-[#EBEBEB]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-full bg-[#FF385C] flex items-center justify-center text-white font-extrabold text-lg">
-                S
-              </div>
-              <span className="font-extrabold text-xl tracking-tight text-[#FF385C]">
-                slotly
-              </span>
-            </Link>
-
-            {/* Host navigation pills */}
-            <nav className="hidden md:flex items-center gap-1 font-semibold text-xs text-[#222222]">
-              <span className="bg-[#F7F7F7] px-4 py-2.5 rounded-full cursor-pointer">
-                Today
-              </span>
-              <span className="hover:bg-[#F7F7F7] px-4 py-2.5 rounded-full cursor-pointer text-[#717171] hover:text-[#222222] transition-colors">
-                Calendar & Slots
-              </span>
-              <span className="hover:bg-[#F7F7F7] px-4 py-2.5 rounded-full cursor-pointer text-[#717171] hover:text-[#222222] transition-colors">
-                Services
-              </span>
-              <span className="hover:bg-[#F7F7F7] px-4 py-2.5 rounded-full cursor-pointer text-[#717171] hover:text-[#222222] transition-colors">
-                Staff
-              </span>
-              <span className="hover:bg-[#F7F7F7] px-4 py-2.5 rounded-full cursor-pointer text-[#717171] hover:text-[#222222] transition-colors">
-                Earnings
-              </span>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="text-xs font-semibold text-[#222222] hover:bg-[#F7F7F7] px-3.5 py-2 rounded-full transition-colors hidden sm:inline-block"
-            >
-              Switch to Customer Mode
-            </Link>
-            <SignOutButton />
-          </div>
-        </div>
-      </header>
+      <HostNavbar />
 
       {/* Main Host Content */}
       <main className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-10 space-y-10">
