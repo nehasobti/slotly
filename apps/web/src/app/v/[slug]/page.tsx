@@ -49,7 +49,7 @@ export default function VendorStorefrontPage() {
   useEffect(() => {
     async function loadReviews() {
       try {
-        const res = await fetch(`/api/vendor/${slug}/reviews`);
+        const res = await fetch(`/api/vendor/reviews?slug=${slug}`);
         if (res.ok) {
           const data = await res.json();
           if (data.reviews && data.reviews.length > 0) {

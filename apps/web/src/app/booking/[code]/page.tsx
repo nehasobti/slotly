@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import {
@@ -38,13 +39,9 @@ interface ExistingReview {
   createdAt: string;
 }
 
-export default function BookingConfirmationPage({
-  params,
-}: {
-  params: Promise<{ code: string }>;
-}) {
-  const resolvedParams = use(params);
-  const code = resolvedParams.code || "SLOT-98421";
+export default function BookingConfirmationPage() {
+  const params = useParams();
+  const code = (params?.code as string) || "SLOT-98421";
 
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [review, setReview] = useState<ExistingReview | null>(null);
@@ -63,7 +60,7 @@ export default function BookingConfirmationPage({
   useEffect(() => {
     async function loadBookingPass() {
       try {
-        const res = await fetch(`/api/bookings/${code}`);
+        const res = await fetch(`/api/bookings/detail?code=${code}`);
         if (res.ok) {
           const data = await res.json();
           if (data.booking) {
