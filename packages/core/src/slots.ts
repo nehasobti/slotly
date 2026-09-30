@@ -59,9 +59,10 @@ export function getAvailableSlots({
     if (dayWorkingHours.length === 0) continue;
 
     for (const shift of dayWorkingHours) {
-      // Local shift boundaries
-      const shiftStartLocalStr = `${dateStr}T${shift.startTime}:00`;
-      const shiftEndLocalStr = `${dateStr}T${shift.endTime}:00`;
+      // Local shift boundaries (support both "HH:mm" and "HH:mm:ss")
+      const formatTime = (t: string) => (t.length === 5 ? `${t}:00` : t);
+      const shiftStartLocalStr = `${dateStr}T${formatTime(shift.startTime)}`;
+      const shiftEndLocalStr = `${dateStr}T${formatTime(shift.endTime)}`;
 
       // Convert local string into exact UTC Date using timezone
       const shiftStartUtc = fromZonedTime(shiftStartLocalStr, timezone);

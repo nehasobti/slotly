@@ -21,6 +21,7 @@ import {
   X,
   AlertCircle,
   RefreshCw,
+  FileText,
 } from "lucide-react";
 
 interface BookingDetail {
@@ -483,22 +484,31 @@ export default function BookingConfirmationPage() {
 
           {/* Action Buttons: WhatsApp Share, Calendar, Reschedule, Cancel */}
           <div className="space-y-3 pt-2">
-            {/* Primary Row: WhatsApp Share & Calendar */}
+            {/* Primary Row: WhatsApp Share, Calendar, and Tax Invoice */}
             {status === "confirmed" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   onClick={handleShareWhatsApp}
-                  className="h-12 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="h-12 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
-                  <Share2 className="w-4 h-4" /> Share Pass via WhatsApp
+                  <Share2 className="w-4 h-4" /> Share via WhatsApp
                 </button>
 
                 <a
                   href={`/api/bookings/ics?code=${code}`}
                   download={`${code}.ics`}
-                  className="h-12 px-4 rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="h-12 px-3 rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
-                  <Calendar className="w-4 h-4 text-[#717171]" /> Add to Calendar (.ics)
+                  <Calendar className="w-4 h-4 text-[#717171]" /> Calendar (.ics)
+                </a>
+
+                <a
+                  href={`/api/bookings/invoice?code=${code}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-12 px-3 rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <FileText className="w-4 h-4 text-[#FF385C]" /> Tax Invoice (PDF)
                 </a>
               </div>
             )}

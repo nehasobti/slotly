@@ -61,6 +61,15 @@ export default function VendorStorefrontPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Coupons & Promo Codes (Section 5.2 Phase 2)
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discount: number;
+    label: string;
+  } | null>(null);
+  const [couponError, setCouponError] = useState("");
+
   // Razorpay Simulator Modal State (fallback for testing without live popup)
   const [showRazorpaySim, setShowRazorpaySim] = useState(false);
   const [simPaymentMethod, setSimPaymentMethod] = useState<"upi" | "card" | "netbanking">("upi");
@@ -89,10 +98,45 @@ export default function VendorStorefrontPage() {
     loadReviews();
   }, [slug]);
 
+  function handleApplyCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    setCouponError("");
+    const clean = couponInput.trim().toUpperCase();
+    if (!clean) return;
+
+    if (clean === "WELCOME20") {
+      const discount = Math.round(selectedService.price * 0.2);
+      setAppliedCoupon({
+        code: "WELCOME20",
+        discount,
+        label: "20% Welcome Offer Applied",
+      });
+    } else if (clean === "SLOTLY50") {
+      const discount = Math.min(selectedService.price, 50);
+      setAppliedCoupon({
+        code: "SLOTLY50",
+        discount,
+        label: "₹50 Promo Voucher Applied",
+      });
+    } else if (clean === "FREESPA") {
+      setAppliedCoupon({
+        code: "FREESPA",
+        discount: selectedService.price,
+        label: "100% Free Trial Appointment",
+      });
+    } else {
+      setCouponError("Invalid coupon code. Try WELCOME20 or SLOTLY50.");
+    }
+  }
+
   async function handleConfirmBooking(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    const finalPrice = appliedCoupon
+      ? Math.max(0, selectedService.price - appliedCoupon.discount)
+      : selectedService.price;
 
     try {
       // 1. Create booking reservation in database
@@ -105,7 +149,7 @@ export default function VendorStorefrontPage() {
           staffName: selectedStaff,
           date: "2026-10-01",
           timeSlot: selectedSlot,
-          priceRupees: selectedService.price,
+          priceRupees: finalPrice,
           paymentMode,
           customerName,
           customerEmail,
@@ -818,15 +862,65 @@ export default function VendorStorefrontPage() {
                 </div>
               </div>
 
+              {/* Promo Coupon / Discount Code (Section 5.2 Phase 2) */}
+              <div className="pt-2 border-t border-[#EBEBEB] space-y-2">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block">
+                  Promo / Coupon Code
+                </label>
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-emerald-800">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{appliedCoupon.code} (-₹{appliedCoupon.discount})</span>
+                      <span className="text-[10px] font-normal text-emerald-700">({appliedCoupon.label})</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAppliedCoupon(null)}
+                      className="text-emerald-700 hover:text-red-600 text-xs font-bold px-2 py-0.5 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. WELCOME20 or SLOTLY50"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      className="flex-1 h-10 px-3 rounded-xl border border-[#B0B0B0] text-xs font-semibold uppercase text-[#222222]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      className="h-10 px-4 rounded-xl bg-[#222222] hover:bg-black text-white text-xs font-bold cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                )}
+                {couponError && (
+                  <p className="text-[11px] text-red-600 font-medium">{couponError}</p>
+                )}
+              </div>
+
               {/* Total & Submit */}
               <div className="pt-4 border-t border-[#EBEBEB] flex items-center justify-between">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-[#717171] block">
                     Amount Payable
                   </span>
-                  <span className="text-xl font-extrabold text-[#222222]">
-                    ₹{selectedService.price}
-                  </span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xl font-extrabold text-[#222222]">
+                      ₹{appliedCoupon ? Math.max(0, selectedService.price - appliedCoupon.discount) : selectedService.price}
+                    </span>
+                    {appliedCoupon && (
+                      <span className="text-xs text-[#717171] line-through">
+                        ₹{selectedService.price}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">

@@ -108,6 +108,61 @@ function LoginForm() {
           </div>
         )}
 
+        {/* 1-Click Demo Accounts (Section 16 Portfolio Spec) */}
+        <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#EBEBEB] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171]">
+              One-Click Demo Profiles
+            </span>
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-[#FF385C] border border-rose-100">
+              Instant Access
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("customer@slotly.app");
+                setPassword("CustomerPass123!");
+              }}
+              className="p-2 rounded-xl bg-white border border-[#DDDDDD] hover:border-black text-center transition-all cursor-pointer shadow-xs group"
+            >
+              <span className="text-xs font-bold text-[#222222] block group-hover:text-[#FF385C]">
+                Customer
+              </span>
+              <span className="text-[10px] text-[#717171] block">Book Services</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("vendor@aura-spa.com");
+                setPassword("VendorPass123!");
+              }}
+              className="p-2 rounded-xl bg-white border border-[#DDDDDD] hover:border-black text-center transition-all cursor-pointer shadow-xs group"
+            >
+              <span className="text-xs font-bold text-[#222222] block group-hover:text-[#FF385C]">
+                Host
+              </span>
+              <span className="text-[10px] text-[#717171] block">Dashboard</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("admin@slotly.app");
+                setPassword("AdminPass123!");
+              }}
+              className="p-2 rounded-xl bg-white border border-[#DDDDDD] hover:border-black text-center transition-all cursor-pointer shadow-xs group"
+            >
+              <span className="text-xs font-bold text-[#222222] block group-hover:text-[#FF385C]">
+                Admin
+              </span>
+              <span className="text-[10px] text-[#717171] block">Platform Ops</span>
+            </button>
+          </div>
+        </div>
+
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div className="rounded-2xl border border-[#B0B0B0] overflow-hidden focus-within:border-black transition-colors">
             <div className="p-3 border-b border-[#B0B0B0]">
