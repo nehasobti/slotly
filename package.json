@@ -13,6 +13,7 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,md,json}\"",
     "db:generate": "pnpm --filter @slotly/db generate",
     "db:migrate": "pnpm --filter @slotly/db migrate",
+    "db:seed": "pnpm --filter @slotly/db seed",
     "db:push": "pnpm --filter @slotly/db push",
     "db:studio": "pnpm --filter @slotly/db studio"
   },

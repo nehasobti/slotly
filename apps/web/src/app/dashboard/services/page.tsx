@@ -21,9 +21,48 @@ interface ServiceItem {
   isActive: boolean;
 }
 
+const DEFAULT_SERVICES: ServiceItem[] = [
+  {
+    id: "demo-1",
+    name: "Signature Haircut & Blowdry",
+    description: "Precision haircut, luxury scalp cleanse, and signature blowdry finish.",
+    durationMinutes: 45,
+    bufferMinutes: 15,
+    pricePaise: 49900,
+    isActive: true,
+  },
+  {
+    id: "demo-2",
+    name: "Swedish Relaxation Therapy",
+    description: "Full body relaxation therapy using aromatic organic herbal oils.",
+    durationMinutes: 60,
+    bufferMinutes: 15,
+    pricePaise: 149900,
+    isActive: true,
+  },
+  {
+    id: "demo-3",
+    name: "Beard Sculpting & Hot Towel",
+    description: "Custom beard trim with steam hot-towel infusion and organic oil finish.",
+    durationMinutes: 30,
+    bufferMinutes: 10,
+    pricePaise: 35000,
+    isActive: true,
+  },
+  {
+    id: "demo-4",
+    name: "Hydra Glow Express Facial",
+    description: "Deep pore ultrasonic extraction, hyaluronic acid hydration, and cooling sheet mask.",
+    durationMinutes: 45,
+    bufferMinutes: 15,
+    pricePaise: 89900,
+    isActive: true,
+  },
+];
+
 export default function ServicesPage() {
-  const [servicesList, setServicesList] = useState<ServiceItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [servicesList, setServicesList] = useState<ServiceItem[]>(DEFAULT_SERVICES);
+  const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,17 +79,14 @@ export default function ServicesPage() {
   }, []);
 
   async function fetchServices() {
-    setLoading(true);
     try {
       const res = await fetch("/api/vendor/services");
       const data = await res.json();
-      if (data.services) {
+      if (data.services && data.services.length > 0) {
         setServicesList(data.services);
       }
     } catch (err) {
       console.error("Failed to load services", err);
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -129,16 +165,7 @@ export default function ServicesPage() {
         </div>
 
         {/* Services List / Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-44 bg-white rounded-3xl border border-[#DDDDDD] animate-pulse"
-              />
-            ))}
-          </div>
-        ) : servicesList.length === 0 ? (
+        {servicesList.length === 0 ? (
           <div className="bg-white rounded-3xl border border-[#DDDDDD] p-12 text-center max-w-lg mx-auto space-y-4">
             <div className="w-14 h-14 rounded-full bg-[#F7F7F7] border border-[#EBEBEB] mx-auto flex items-center justify-center text-[#717171]">
               <Layers className="w-6 h-6" />
@@ -147,12 +174,14 @@ export default function ServicesPage() {
             <p className="text-xs text-[#717171] max-w-xs mx-auto">
               Add your first bookable service to start accepting appointments from customers.
             </p>
-            <button
-              onClick={() => setShowModal(true)}
-              className="h-10 px-5 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
-            >
-              <Plus className="w-3.5 h-3.5" /> Create Service
-            </button>
+            <div className="flex items-center justify-center pt-2">
+              <button
+                onClick={() => setShowModal(true)}
+                className="h-10 px-5 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
+              >
+                <Plus className="w-3.5 h-3.5" /> Create Service
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

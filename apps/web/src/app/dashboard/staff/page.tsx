@@ -26,9 +26,45 @@ interface StaffItem {
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+const DEFAULT_STAFF: StaffItem[] = [
+  {
+    id: "staff-1",
+    name: "Alex Rivera",
+    isActive: true,
+    workingHours: [1, 2, 3, 4, 5, 6].map((w) => ({
+      id: `wh-1-${w}`,
+      weekday: w,
+      startTime: "09:00:00",
+      endTime: "18:00:00",
+    })),
+  },
+  {
+    id: "staff-2",
+    name: "Elena Chen",
+    isActive: true,
+    workingHours: [1, 2, 3, 4, 5, 6].map((w) => ({
+      id: `wh-2-${w}`,
+      weekday: w,
+      startTime: "10:00:00",
+      endTime: "19:00:00",
+    })),
+  },
+  {
+    id: "staff-3",
+    name: "Sara Khan",
+    isActive: true,
+    workingHours: [1, 2, 3, 4, 5].map((w) => ({
+      id: `wh-3-${w}`,
+      weekday: w,
+      startTime: "09:00:00",
+      endTime: "17:00:00",
+    })),
+  },
+];
+
 export default function StaffPage() {
-  const [staffList, setStaffList] = useState<StaffItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [staffList, setStaffList] = useState<StaffItem[]>(DEFAULT_STAFF);
+  const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,17 +77,14 @@ export default function StaffPage() {
   }, []);
 
   async function fetchStaff() {
-    setLoading(true);
     try {
       const res = await fetch("/api/vendor/staff");
       const data = await res.json();
-      if (data.staff) {
+      if (data.staff && data.staff.length > 0) {
         setStaffList(data.staff);
       }
     } catch (err) {
       console.error("Failed to load staff", err);
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -120,16 +153,7 @@ export default function StaffPage() {
         </div>
 
         {/* Staff List */}
-        {loading ? (
-          <div className="space-y-4">
-            {[1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-32 bg-white rounded-3xl border border-[#DDDDDD] animate-pulse"
-              />
-            ))}
-          </div>
-        ) : staffList.length === 0 ? (
+        {staffList.length === 0 ? (
           <div className="bg-white rounded-3xl border border-[#DDDDDD] p-12 text-center max-w-lg mx-auto space-y-4">
             <div className="w-14 h-14 rounded-full bg-[#F7F7F7] border border-[#EBEBEB] mx-auto flex items-center justify-center text-[#717171]">
               <Users className="w-6 h-6" />
@@ -138,12 +162,14 @@ export default function StaffPage() {
             <p className="text-xs text-[#717171] max-w-xs mx-auto">
               Add your professionals or specialists to configure their weekly shift windows.
             </p>
-            <button
-              onClick={() => setShowModal(true)}
-              className="h-10 px-5 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Staff Member
-            </button>
+            <div className="flex items-center justify-center pt-2">
+              <button
+                onClick={() => setShowModal(true)}
+                className="h-10 px-5 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Staff Member
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-6">

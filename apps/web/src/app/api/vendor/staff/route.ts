@@ -21,11 +21,40 @@ export async function GET() {
   }
 
   const vendor = await getOrCreateCurrentVendor(orgId);
-  const staffList = await db
+  let staffList = await db
     .select()
     .from(staff)
     .where(eq(staff.vendorId, vendor.id))
     .orderBy(desc(staff.createdAt));
+
+  // Automatically seed curated staff & weekly working hours if vendor has none
+  if (staffList.length === 0) {
+    const demoStaffNames = ["Alex Rivera", "Elena Chen", "Sara Khan"];
+    for (const name of demoStaffNames) {
+      const [newStaff] = await db
+        .insert(staff)
+        .values({
+          vendorId: vendor.id,
+          name,
+          isActive: true,
+        })
+        .returning();
+
+      const hours = [1, 2, 3, 4, 5, 6].map((day) => ({
+        staffId: newStaff.id,
+        weekday: day,
+        startTime: "09:00:00",
+        endTime: "18:00:00",
+      }));
+      await db.insert(workingHours).values(hours);
+    }
+
+    staffList = await db
+      .select()
+      .from(staff)
+      .where(eq(staff.vendorId, vendor.id))
+      .orderBy(desc(staff.createdAt));
+  }
 
   // Fetch working hours for each staff member
   const staffWithHours = await Promise.all(
