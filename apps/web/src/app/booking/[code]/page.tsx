@@ -14,6 +14,13 @@ import {
   Star,
   Send,
   MessageSquare,
+  Share2,
+  Clock,
+  Sparkles,
+  QrCode,
+  X,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 
 interface BookingDetail {
@@ -39,6 +46,16 @@ interface ExistingReview {
   createdAt: string;
 }
 
+const AVAILABLE_SLOTS = [
+  "09:00 AM",
+  "10:00 AM",
+  "11:30 AM",
+  "01:30 PM",
+  "03:00 PM",
+  "04:30 PM",
+  "05:30 PM",
+];
+
 export default function BookingConfirmationPage() {
   const params = useParams();
   const code = (params?.code as string) || "SLOT-98421";
@@ -48,6 +65,17 @@ export default function BookingConfirmationPage() {
   const [status, setStatus] = useState<"confirmed" | "cancelled">("confirmed");
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+
+  // Live countdown / time calculation
+  const [countdownText, setCountdownText] = useState("");
+
+  // Reschedule Modal States
+  const [showRescheduleModal, setShowRescheduleModal] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleSlot, setRescheduleSlot] = useState("10:00 AM");
+  const [rescheduling, setRescheduling] = useState(false);
+  const [rescheduleSuccessMsg, setRescheduleSuccessMsg] = useState("");
+  const [rescheduleError, setRescheduleError] = useState("");
 
   // Review form states
   const [rating, setRating] = useState(5);
@@ -66,6 +94,7 @@ export default function BookingConfirmationPage() {
           if (data.booking) {
             setBooking(data.booking);
             setStatus(data.booking.status === "cancelled" ? "cancelled" : "confirmed");
+            updateCountdown(data.booking.startsAt);
           }
           if (data.review) {
             setReview(data.review);
@@ -80,6 +109,26 @@ export default function BookingConfirmationPage() {
 
     loadBookingPass();
   }, [code]);
+
+  function updateCountdown(targetTimeStr: string) {
+    if (!targetTimeStr) return;
+    const target = new Date(targetTimeStr).getTime();
+    const now = new Date().getTime();
+    const diffMs = target - now;
+
+    if (diffMs <= 0) {
+      setCountdownText("Appointment time has arrived");
+    } else {
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      if (hours > 24) {
+        const days = Math.floor(hours / 24);
+        setCountdownText(`Starts in ${days} day${days > 1 ? "s" : ""}`);
+      } else {
+        setCountdownText(`Starts in ${hours}h ${mins}m`);
+      }
+    }
+  }
 
   async function handleCancelBooking() {
     if (!confirm("Are you sure you want to cancel this reservation? Your slot will be released.")) {
@@ -101,6 +150,86 @@ export default function BookingConfirmationPage() {
     } finally {
       setCancelling(false);
     }
+  }
+
+  async function handleConfirmReschedule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rescheduleDate) {
+      setRescheduleError("Please select a new date.");
+      return;
+    }
+
+    setRescheduling(true);
+    setRescheduleError("");
+    setRescheduleSuccessMsg("");
+
+    try {
+      const res = await fetch("/api/bookings/reschedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          newDate: rescheduleDate,
+          newTimeSlot: rescheduleSlot,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setRescheduleError(data.error || "Failed to reschedule. Please pick another slot.");
+      } else {
+        if (booking && data.newStartsAt) {
+          setBooking({
+            ...booking,
+            startsAt: data.newStartsAt,
+            endsAt: data.newEndsAt,
+          });
+          updateCountdown(data.newStartsAt);
+        }
+        setRescheduleSuccessMsg(
+          `Rescheduled to ${new Date(data.newStartsAt).toLocaleDateString("en-IN", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })} at ${rescheduleSlot}!`
+        );
+        setTimeout(() => {
+          setShowRescheduleModal(false);
+          setRescheduleSuccessMsg("");
+        }, 1800);
+      }
+    } catch (err) {
+      setRescheduleError("Network error. Please try again.");
+    } finally {
+      setRescheduling(false);
+    }
+  }
+
+  function handleShareWhatsApp() {
+    const venueName = booking?.vendorName || "Slotly Partner Venue";
+    const address = booking?.vendorAddress || "Bangalore";
+    const service = booking?.serviceName || "Appointment";
+    const specialist = booking?.staffName || "Specialist";
+    const dateFormatted = booking?.startsAt
+      ? new Date(booking.startsAt).toLocaleString("en-IN", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : "Upcoming";
+
+    const passUrl = typeof window !== "undefined" ? window.location.href : `https://slotly-ashen.vercel.app/booking/${code}`;
+
+    const text = encodeURIComponent(
+      `🎟️ *Slotly Digital Reservation Pass*\n\n` +
+      `*Reference:* ${code}\n` +
+      `*Venue:* ${venueName} (${address})\n` +
+      `*Service:* ${service}\n` +
+      `*Specialist:* ${specialist}\n` +
+      `*Scheduled:* ${dateFormatted}\n\n` +
+      `👉 *Live Pass & Directions:* ${passUrl}`
+    );
+
+    window.open(`https://wa.me/?text=${text}`, "_blank");
   }
 
   async function handleSubmitReview(e: React.FormEvent) {
@@ -145,13 +274,19 @@ export default function BookingConfirmationPage() {
     }
   }
 
+  // Pre-fill tomorrow as default reschedule date
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const minDateStr = tomorrow.toISOString().split("T")[0];
+
   return (
     <div className="min-h-screen bg-[#F7F7F7] text-[#222222] font-sans antialiased">
       <Navbar />
 
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-8">
         {/* Pass Header Banner */}
-        <div className="bg-white rounded-3xl border border-[#DDDDDD] p-8 text-center shadow-xs space-y-4">
+        <div className="bg-white rounded-3xl border border-[#DDDDDD] p-8 text-center shadow-xs space-y-4 relative overflow-hidden">
+          {/* Status Badge */}
           <div
             className={`h-16 w-16 rounded-full mx-auto flex items-center justify-center shadow-xs transition-colors ${
               status === "cancelled"
@@ -164,7 +299,7 @@ export default function BookingConfirmationPage() {
 
           <div>
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#717171] block">
-              Digital Entry Pass
+              Digital Verified Pass
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#222222] mt-1">
               {status === "cancelled" ? "Reservation Cancelled" : "You're all set!"}
@@ -176,13 +311,77 @@ export default function BookingConfirmationPage() {
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F7F7F7] border border-[#DDDDDD] font-mono text-xs font-bold text-[#222222]">
-            <span>Code:</span>
-            <span className={status === "cancelled" ? "line-through text-[#717171]" : "text-[#FF385C]"}>
-              {code}
-            </span>
+          {/* Reference Pill with Pulsing Live Status */}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F7F7F7] border border-[#DDDDDD] font-mono text-xs font-bold text-[#222222]">
+              <span>Code:</span>
+              <span className={status === "cancelled" ? "line-through text-[#717171]" : "text-[#FF385C]"}>
+                {code}
+              </span>
+            </div>
+
+            {status === "confirmed" && countdownText && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>{countdownText}</span>
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Live Appointment Progress Stepper */}
+        {status === "confirmed" && (
+          <div className="bg-white rounded-3xl border border-[#DDDDDD] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EBEBEB] pb-3">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#717171] flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-[#FF385C]" /> Live Appointment Progression
+              </span>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                Active Reservation
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2 pt-2">
+              {/* Step 1 */}
+              <div className="text-center space-y-1.5">
+                <div className="h-8 w-8 rounded-full bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center mx-auto shadow-xs">
+                  ✓
+                </div>
+                <div className="text-[11px] font-bold text-[#222222] leading-tight">Confirmed</div>
+                <div className="text-[10px] text-[#717171]">Payment verified</div>
+              </div>
+
+              {/* Step 2 */}
+              <div className="text-center space-y-1.5">
+                <div className="h-8 w-8 rounded-full bg-[#222222] text-white font-extrabold text-xs flex items-center justify-center mx-auto shadow-xs">
+                  2
+                </div>
+                <div className="text-[11px] font-bold text-[#222222] leading-tight">Specialist</div>
+                <div className="text-[10px] text-[#717171]">
+                  {booking?.staffName?.split(" ")[0] || "Assigned"} ready
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div className="text-center space-y-1.5">
+                <div className="h-8 w-8 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs flex items-center justify-center mx-auto border border-amber-300">
+                  3
+                </div>
+                <div className="text-[11px] font-bold text-amber-900 leading-tight">Check-in</div>
+                <div className="text-[10px] text-[#717171]">Ready for arrival</div>
+              </div>
+
+              {/* Step 4 */}
+              <div className="text-center space-y-1.5 opacity-60">
+                <div className="h-8 w-8 rounded-full bg-[#F7F7F7] text-[#717171] font-bold text-xs flex items-center justify-center mx-auto border border-[#DDDDDD]">
+                  4
+                </div>
+                <div className="text-[11px] font-bold text-[#717171] leading-tight">Review</div>
+                <div className="text-[10px] text-[#717171]">Post treatment</div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Appointment Breakdown Card */}
         <div className="bg-white rounded-3xl border border-[#DDDDDD] p-6 sm:p-8 space-y-6 shadow-xs">
@@ -231,8 +430,13 @@ export default function BookingConfirmationPage() {
                   <span className="font-bold text-[#222222] block">
                     {booking?.serviceName || "Signature Appointment"}
                   </span>
-                  <span className="text-[#717171] text-[11px]">
-                    Confirmed appointment slot
+                  <span className="text-emerald-700 font-semibold text-[11px] block">
+                    {booking?.startsAt
+                      ? new Date(booking.startsAt).toLocaleString("en-IN", {
+                          dateStyle: "full",
+                          timeStyle: "short",
+                        })
+                      : "Upcoming reservation slot"}
                   </span>
                 </div>
               </div>
@@ -277,34 +481,59 @@ export default function BookingConfirmationPage() {
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
-            <Link
-              href="/"
-              className="w-full sm:flex-1 h-12 rounded-xl bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-            >
-              Explore More Services <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-
+          {/* Action Buttons: WhatsApp Share, Calendar, Reschedule, Cancel */}
+          <div className="space-y-3 pt-2">
+            {/* Primary Row: WhatsApp Share & Calendar */}
             {status === "confirmed" && (
-              <a
-                href={`/api/bookings/ics?code=${code}`}
-                download={`${code}.ics`}
-                className="w-full sm:w-auto h-12 px-5 rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-              >
-                <Calendar className="w-3.5 h-3.5 text-[#717171]" /> Add to Calendar (.ics)
-              </a>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  onClick={handleShareWhatsApp}
+                  className="h-12 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Share2 className="w-4 h-4" /> Share Pass via WhatsApp
+                </button>
+
+                <a
+                  href={`/api/bookings/ics?code=${code}`}
+                  download={`${code}.ics`}
+                  className="h-12 px-4 rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Calendar className="w-4 h-4 text-[#717171]" /> Add to Calendar (.ics)
+                </a>
+              </div>
             )}
 
-            {status === "confirmed" && (
-              <button
-                onClick={handleCancelBooking}
-                disabled={cancelling}
-                className="w-full sm:w-auto h-12 px-6 rounded-xl border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
+            {/* Secondary Row: Explore, Reschedule, Cancel */}
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <Link
+                href="/"
+                className="w-full sm:flex-1 h-11 rounded-xl bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
-                {cancelling ? "Cancelling..." : "Cancel Reservation"}
-              </button>
-            )}
+                Explore More Services <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+
+              {status === "confirmed" && (
+                <button
+                  onClick={() => {
+                    setRescheduleDate(minDateStr);
+                    setShowRescheduleModal(true);
+                  }}
+                  className="w-full sm:w-auto h-11 px-5 rounded-xl border border-[#DDDDDD] hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-[#717171]" /> Reschedule Slot
+                </button>
+              )}
+
+              {status === "confirmed" && (
+                <button
+                  onClick={handleCancelBooking}
+                  disabled={cancelling}
+                  className="w-full sm:w-auto h-11 px-5 rounded-xl border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
+                >
+                  {cancelling ? "Cancelling..." : "Cancel"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -429,6 +658,98 @@ export default function BookingConfirmationPage() {
           </div>
         )}
       </main>
+
+      {/* Reschedule Modal */}
+      {showRescheduleModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-[#DDDDDD] w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 border-b border-[#EBEBEB] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="w-4 h-4 text-[#FF385C]" />
+                <h2 className="font-extrabold text-base text-[#222222]">Reschedule Appointment</h2>
+              </div>
+              <button
+                onClick={() => setShowRescheduleModal(false)}
+                className="text-[#717171] hover:text-[#222222] p-1.5 rounded-full hover:bg-[#F7F7F7] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmReschedule} className="p-6 space-y-4">
+              {rescheduleSuccessMsg && (
+                <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  {rescheduleSuccessMsg}
+                </div>
+              )}
+
+              {rescheduleError && (
+                <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs border border-red-200">
+                  {rescheduleError}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block">
+                  Select New Date
+                </label>
+                <input
+                  type="date"
+                  min={minDateStr}
+                  value={rescheduleDate}
+                  onChange={(e) => setRescheduleDate(e.target.value)}
+                  required
+                  className="w-full h-11 px-4 rounded-xl border border-[#B0B0B0] text-xs font-semibold text-[#222222] cursor-pointer"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] block">
+                  Select Time Slot
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {AVAILABLE_SLOTS.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => setRescheduleSlot(slot)}
+                      className={`py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        rescheduleSlot === slot
+                          ? "bg-[#222222] text-white border-[#222222]"
+                          : "border-[#DDDDDD] bg-white text-[#222222] hover:bg-[#F7F7F7]"
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-[11px] text-[#717171] leading-relaxed">
+                Free Rescheduling: No extra fee. Your previous slot will be released back to the marketplace immediately.
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#EBEBEB]">
+                <button
+                  type="button"
+                  onClick={() => setShowRescheduleModal(false)}
+                  className="h-10 px-4 rounded-full border border-[#DDDDDD] text-xs font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={rescheduling}
+                  className="h-10 px-6 rounded-full bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {rescheduling ? "Updating Slot..." : "Confirm Reschedule"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
