@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import {
@@ -15,542 +15,53 @@ import {
   X,
   CreditCard,
   Building,
+  Award,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
-
-interface ServiceItem {
-  id: string;
-  name: string;
-  description: string;
-  durationMinutes: number;
-  bufferMinutes: number;
-  price: number;
-}
-
-interface StaffMember {
-  id: string;
-  name: string;
-  role: string;
-  rating: string;
-}
-
-interface VendorDetail {
-  name: string;
-  category: string;
-  rating: number;
-  reviews: number;
-  area: string;
-  hostName: string;
-  gradient: string;
-  photos: string[];
-  description: string;
-  services: ServiceItem[];
-  staff: StaffMember[];
-  slots: string[];
-}
-
-const VENDOR_CATALOG: Record<string, VendorDetail> = {
-  "aura-luxury-spa": {
-    name: "Aura Luxury Hair Lounge & Spa",
-    category: "Hair & Salons",
-    rating: 4.98,
-    reviews: 142,
-    area: "Indiranagar 100ft Road, Bangalore",
-    hostName: "Aura Wellness",
-    gradient: "from-amber-200 via-rose-200 to-pink-300",
-    photos: [
-      "Primary Salon Studio",
-      "Styling Stations",
-      "Spa Suite",
-      "Private Lounge",
-      "Aromatherapy Bar",
-    ],
-    description:
-      "Premier luxury salon and wellness sanctuary offering bespoke precision styling, haircare, and soothing rejuvenation therapies in an ambient private setting.",
-    services: [
-      {
-        id: "s1",
-        name: "Signature Haircut & Blowdry",
-        description: "Precision haircut, luxury scalp cleanse, and signature blowdry finish.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 499,
-      },
-      {
-        id: "s2",
-        name: "Swedish Relaxation Therapy",
-        description: "Full body relaxation therapy using aromatic organic herbal oils.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 1499,
-      },
-      {
-        id: "s3",
-        name: "Beard Sculpting & Hot Towel",
-        description: "Custom beard trim with steam hot-towel infusion and organic oil finish.",
-        durationMinutes: 30,
-        bufferMinutes: 10,
-        price: 350,
-      },
-      {
-        id: "s4",
-        name: "Hydra Glow Express Facial",
-        description:
-          "Deep pore ultrasonic extraction, hyaluronic acid hydration, and cooling sheet mask.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 899,
-      },
-    ],
-    staff: [
-      { id: "st1", name: "Alex Rivera", role: "Master Stylist", rating: "4.98" },
-      { id: "st2", name: "Elena Chen", role: "Lead Wellness Therapist", rating: "4.96" },
-      { id: "st3", name: "Sara Khan", role: "Senior Colorist", rating: "4.95" },
-    ],
-    slots: ["10:00 AM", "11:30 AM", "02:00 PM", "03:30 PM", "04:30 PM", "06:00 PM"],
-  },
-
-  "dr-rao-dental": {
-    name: "Dr. Rao's Multi-Specialty Dental Clinic",
-    category: "Clinics & Doctors",
-    rating: 4.95,
-    reviews: 318,
-    area: "Koramangala 4th Block, Bangalore",
-    hostName: "Dr. Arvind Rao, MDS",
-    gradient: "from-cyan-200 via-blue-200 to-indigo-300",
-    photos: [
-      "Dental Operatory 1",
-      "Digital OPG X-Ray",
-      "Sterilization Bay",
-      "Consultation Suite",
-      "Recovery Lounge",
-    ],
-    description:
-      "Advanced multi-specialty dental practice with microscope-guided endodontics, pain-free laser technology, and comprehensive smile makeovers.",
-    services: [
-      {
-        id: "dr1",
-        name: "Comprehensive Checkup & Ultrasonic Scaling",
-        description:
-          "Complete dental examination, digital intraoral camera tour, and stain removal scaling.",
-        durationMinutes: 30,
-        bufferMinutes: 10,
-        price: 650,
-      },
-      {
-        id: "dr2",
-        name: "In-Office Laser Teeth Whitening",
-        description:
-          "Advanced blue-laser whitening session lightening teeth up to 6 shades safely.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 2499,
-      },
-      {
-        id: "dr3",
-        name: "Microscope-Guided Root Canal Consultation",
-        description:
-          "High-magnification diagnosis, digital 3D scans, and personalized single-sitting plan.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 1200,
-      },
-      {
-        id: "dr4",
-        name: "Clear Aligners 3D Simulation Scan",
-        description:
-          "Optical intraoral scanning and real-time 3D simulation of teeth straightening.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 999,
-      },
-    ],
-    staff: [
-      { id: "dr-st1", name: "Dr. Arvind Rao", role: "Chief Endodontist", rating: "4.98" },
-      { id: "dr-st2", name: "Dr. Meera Iyer", role: "Cosmetic Dentist", rating: "4.95" },
-      { id: "dr-st3", name: "Dr. Sandeep Paul", role: "Orthodontist", rating: "4.93" },
-    ],
-    slots: ["09:30 AM", "11:00 AM", "01:00 PM", "04:00 PM", "05:30 PM", "07:00 PM"],
-  },
-
-  "apex-turf": {
-    name: "Apex FIFA 7v7 Astroturf Arena",
-    category: "Turfs & Sports",
-    rating: 4.88,
-    reviews: 204,
-    area: "HSR Layout Sector 2, Bangalore",
-    hostName: "Apex Sports Management",
-    gradient: "from-emerald-200 via-green-200 to-teal-300",
-    photos: [
-      "Full 7v7 Floodlit Pitch",
-      "Dugout & Seating",
-      "Warmup Court",
-      "Locker & Shower Room",
-      "Sports Cafe",
-    ],
-    description:
-      "FIFA-grade artificial astroturf facility equipped with 1000-lux tournament floodlights, European perimeter netting, and full changing amenities.",
-    services: [
-      {
-        id: "ap1",
-        name: "60-Min Full Pitch 7v7 Turf Slot",
-        description: "Exclusive full turf pitch access, tournament footballs, and team bibs.",
-        durationMinutes: 60,
-        bufferMinutes: 0,
-        price: 1200,
-      },
-      {
-        id: "ap2",
-        name: "90-Min Evening Match Slot under Floodlights",
-        description: "90 minutes of night football under high-powered professional floodlights.",
-        durationMinutes: 90,
-        bufferMinutes: 0,
-        price: 1800,
-      },
-      {
-        id: "ap3",
-        name: "1-on-1 Football Tactical Coaching",
-        description: "Private skill training with AFC-certified coach focusing on drills and agility.",
-        durationMinutes: 60,
-        bufferMinutes: 10,
-        price: 750,
-      },
-      {
-        id: "ap4",
-        name: "Weekend 2-Hour Tournament Block",
-        description: "Extended two-hour pitch reservation with referee services and scorekeeping.",
-        durationMinutes: 120,
-        bufferMinutes: 15,
-        price: 2300,
-      },
-    ],
-    staff: [
-      { id: "ap-st1", name: "Coach Vikram Das", role: "AFC Licensed Coach", rating: "4.92" },
-      { id: "ap-st2", name: "Rohan Mehta", role: "Pitch Manager & Referee", rating: "4.85" },
-      { id: "ap-st3", name: "Karan Nair", role: "Fitness & Conditioning Coach", rating: "4.88" },
-    ],
-    slots: ["06:00 AM", "08:00 AM", "04:00 PM", "06:00 PM", "08:00 PM", "10:00 PM"],
-  },
-
-  "zenith-piano": {
-    name: "Zenith Master Piano & Vocal Studio",
-    category: "Tutors & Academics",
-    rating: 5.0,
-    reviews: 86,
-    area: "Whitefield Inner Circle, Bangalore",
-    hostName: "Maestro David Fernandes",
-    gradient: "from-purple-200 via-violet-200 to-indigo-300",
-    photos: [
-      "Yamaha C3 Grand Piano Room",
-      "Vocal Acoustic Studio",
-      "Music Theory Desk",
-      "Listening Room",
-      "Recording Pod",
-    ],
-    description:
-      "Acoustically isolated private studio offering personalized classical and contemporary instruction on handcrafted grand pianos.",
-    services: [
-      {
-        id: "zn1",
-        name: "1-on-1 Classical Piano Session",
-        description: "Individual master instruction on Yamaha C3 Grand Piano tailored to your level.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 800,
-      },
-      {
-        id: "zn2",
-        name: "Contemporary Vocal & Voice Culture",
-        description: "Breath support, pitch stabilization, and repertoire development.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 750,
-      },
-      {
-        id: "zn3",
-        name: "Trinity College Grade Exam Prep (60m)",
-        description: "Intensive exam coaching including sight-reading, pieces, and aural tests.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 1100,
-      },
-    ],
-    staff: [
-      { id: "zn-st1", name: "David Fernandes", role: "Concert Pianist & Tutor", rating: "5.00" },
-      { id: "zn-st2", name: "Aparna Sen", role: "Vocal Coach & Soprano", rating: "4.97" },
-    ],
-    slots: ["10:00 AM", "11:30 AM", "02:00 PM", "04:00 PM", "05:30 PM", "07:00 PM"],
-  },
-
-  "prana-yoga": {
-    name: "Prana Ashtanga Yoga & Sound Bath",
-    category: "Gym & Yoga",
-    rating: 4.92,
-    reviews: 119,
-    area: "Jayanagar 4th Block, Bangalore",
-    hostName: "Yogini Sunita Rao",
-    gradient: "from-orange-200 via-amber-200 to-yellow-300",
-    photos: [
-      "Teak Wood Yoga Shala",
-      "Tibetan Singing Bowl Altar",
-      "Pranayama Meditation Hall",
-      "Herbal Tea Garden",
-      "Sound Pod",
-    ],
-    description:
-      "Serene sanctuary dedicated to traditional Ashtanga Vinyasa, guided pranayama, and healing sound frequency baths.",
-    services: [
-      {
-        id: "py1",
-        name: "60-Min Guided Ashtanga Vinyasa Flow",
-        description: "Dynamic sequenced flow aligning breath with movement for strength and focus.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 450,
-      },
-      {
-        id: "py2",
-        name: "Tibetan Singing Bowl Sound Bath",
-        description: "Vibrational acoustic sound healing session relieving stress and anxiety.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 600,
-      },
-      {
-        id: "py3",
-        name: "Private 1-on-1 Therapeutic Yoga",
-        description: "Customized therapeutic sequence targeting postural correction and mobility.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 950,
-      },
-    ],
-    staff: [
-      { id: "py-st1", name: "Sunita Rao", role: "E-RYT 500 Lead Instructor", rating: "4.96" },
-      { id: "py-st2", name: "Kabir Joshi", role: "Sound Healer", rating: "4.91" },
-    ],
-    slots: ["07:00 AM", "08:30 AM", "10:30 AM", "05:00 PM", "06:30 PM", "07:45 PM"],
-  },
-
-  "torque-detailing": {
-    name: "Torque Ceramic Detailing Studio",
-    category: "Auto Detailing",
-    rating: 4.96,
-    reviews: 167,
-    area: "Bellandur ORR, Bangalore",
-    hostName: "Torque Automotive Lab",
-    gradient: "from-slate-300 via-zinc-400 to-slate-500",
-    photos: [
-      "Dust-Free Coating Bay",
-      "Pressure Wash Station",
-      "Interior Steam Spa",
-      "Paint Inspection Tunnel",
-      "Customer Lounge",
-    ],
-    description:
-      "Automotive laboratory specializing in multi-stage paint correction, 9H ceramic glass coatings, and interior steam sanitation.",
-    services: [
-      {
-        id: "tq1",
-        name: "Signature Snow Foam Wash & Carnauba Wax",
-        description:
-          "pH-neutral foam bath, two-bucket hand wash, wheel de-ironing, and wax seal.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 1499,
-      },
-      {
-        id: "tq2",
-        name: "Interior Deep Steam Disinfection & Leather Spa",
-        description: "High-pressure 140°C steam extraction for upholstery, vents, and roof liner.",
-        durationMinutes: 90,
-        bufferMinutes: 15,
-        price: 2200,
-      },
-      {
-        id: "tq3",
-        name: "3-Stage Paint Correction & Swirl Removal",
-        description:
-          "Rotary and dual-action compounding removing up to 90% of surface scratches.",
-        durationMinutes: 180,
-        bufferMinutes: 30,
-        price: 4500,
-      },
-    ],
-    staff: [
-      { id: "tq-st1", name: "Rajesh Kumar", role: "Master Detailer", rating: "4.98" },
-      { id: "tq-st2", name: "Imran Sheikh", role: "Paint Correction Specialist", rating: "4.94" },
-    ],
-    slots: ["09:00 AM", "11:30 AM", "02:00 PM", "04:30 PM"],
-  },
-
-  "glow-skin": {
-    name: "Glow & Co. Ayurvedic Skin Clinic",
-    category: "Clinics & Doctors",
-    rating: 4.89,
-    reviews: 94,
-    area: "Malleshwaram 15th Cross, Bangalore",
-    hostName: "Vaidya Shreya Bhat",
-    gradient: "from-lime-200 via-emerald-200 to-green-300",
-    photos: [
-      "Ayurvedic Treatment Room",
-      "Herbal Steam Chamber",
-      "Nadi Pariksha Desk",
-      "Apothecary Dispensary",
-      "Relaxation Room",
-    ],
-    description:
-      "Holistic wellness and skin clinic applying classical Ayurvedic herbal formulations, pulse diagnosis, and Panchakarma therapies.",
-    services: [
-      {
-        id: "gl1",
-        name: "Mukha Lepam Ayurvedic Herbal Facial",
-        description: "Custom herbal paste mask formulated fresh based on your body dosha.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 750,
-      },
-      {
-        id: "gl2",
-        name: "Ayurvedic Pulse Diagnosis (Nadi Pariksha)",
-        description:
-          "Comprehensive physical and energetic assessment with tailored herbal diet roadmap.",
-        durationMinutes: 30,
-        bufferMinutes: 10,
-        price: 500,
-      },
-      {
-        id: "gl3",
-        name: "Shirodhara Warm Herbal Oil Therapy",
-        description: "Continuous stream of medicated herbal oils on the forehead to calm the nervous system.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 1800,
-      },
-    ],
-    staff: [
-      { id: "gl-st1", name: "Dr. Shreya Bhat", role: "BAMS Senior Physician", rating: "4.95" },
-      { id: "gl-st2", name: "Anjali Pillai", role: "Panchakarma Therapist", rating: "4.88" },
-    ],
-    slots: ["10:00 AM", "11:30 AM", "01:00 PM", "03:30 PM", "05:00 PM"],
-  },
-
-  "strike-cricket": {
-    name: "Strike Zone Cricket Nets & Bowling Machine",
-    category: "Turfs & Sports",
-    rating: 4.85,
-    reviews: 153,
-    area: "Sarjapur Road, Bangalore",
-    hostName: "Strike Zone Cricket Academy",
-    gradient: "from-blue-200 via-sky-200 to-indigo-300",
-    photos: [
-      "Robopitch Machine Lane 1",
-      "Fast Bowling Turf Net",
-      "Spin Bowling Astroturf",
-      "Video Analysis Suite",
-      "Players Dugout",
-    ],
-    description:
-      "All-weather cricket training arena with programmable Robopitch bowling machines (up to 145 km/h) and professional turf practice wickets.",
-    services: [
-      {
-        id: "sc1",
-        name: "60-Min Automated Robopitch Bowling Machine Slot",
-        description:
-          "Speed, swing, and spin programmable machine with 150 cricket balls included.",
-        durationMinutes: 60,
-        bufferMinutes: 0,
-        price: 900,
-      },
-      {
-        id: "sc2",
-        name: "60-Min Standard Astroturf Practice Net",
-        description: "Turf-grade practice net for squad training and open net bowling.",
-        durationMinutes: 60,
-        bufferMinutes: 0,
-        price: 500,
-      },
-      {
-        id: "sc3",
-        name: "1-on-1 Batting Video Analysis Session",
-        description:
-          "Slow-motion frame-by-frame bat trajectory review with certified coach.",
-        durationMinutes: 60,
-        bufferMinutes: 15,
-        price: 1200,
-      },
-    ],
-    staff: [
-      { id: "sc-st1", name: "Coach Robin Singh", role: "BCA Level 2 Coach", rating: "4.90" },
-      { id: "sc-st2", name: "Kunal Sen", role: "Machine Operator & Analyst", rating: "4.82" },
-    ],
-    slots: ["06:30 AM", "08:00 AM", "04:30 PM", "06:00 PM", "07:30 PM", "09:00 PM"],
-  },
-};
+import { VENDOR_CATALOG, VendorDetail, ServiceItem, ReviewItem } from "@/lib/catalog";
 
 export default function VendorStorefrontPage() {
   const router = useRouter();
-  const routeParams = useParams();
-  const slug = (routeParams?.slug as string) || "aura-luxury-spa";
+  const params = useParams();
+  const slug = (params?.slug as string) || "aura-luxury-spa";
 
-  // Retrieve vendor from catalog or generate dynamic fallback from slug
-  const vendor: VendorDetail = VENDOR_CATALOG[slug] || {
-    name: slug
-      .split("-")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" "),
-    category: "Professional Services",
-    rating: 4.95,
-    reviews: 64,
-    area: "Central Business District, Bangalore",
-    hostName: "Verified Host",
-    gradient: "from-amber-200 via-rose-200 to-pink-300",
-    photos: [
-      "Main Studio Reception",
-      "Service Suite 1",
-      "Private Consultation",
-      "Executive Lounge",
-      "Refreshment Bay",
-    ],
-    description:
-      "Verified local partner on Slotly offering bookable professional services with instant confirmation and automated schedule management.",
-    services: [
-      {
-        id: "def1",
-        name: "Standard 45-Min Appointment",
-        description: "Comprehensive session with dedicated specialist.",
-        durationMinutes: 45,
-        bufferMinutes: 15,
-        price: 499,
-      },
-      {
-        id: "def2",
-        name: "Express 30-Min Quick Slot",
-        description: "Targeted quick turnaround consultation.",
-        durationMinutes: 30,
-        bufferMinutes: 10,
-        price: 350,
-      },
-    ],
-    staff: [
-      { id: "def-st1", name: "Alex Rivera", role: "Lead Specialist", rating: "4.95" },
-      { id: "def-st2", name: "Elena Chen", role: "Senior Consultant", rating: "4.92" },
-    ],
-    slots: ["10:00 AM", "11:30 AM", "02:00 PM", "04:00 PM", "05:30 PM"],
-  };
+  const vendor: VendorDetail = VENDOR_CATALOG[slug] || VENDOR_CATALOG["aura-luxury-spa"];
 
   const [selectedService, setSelectedService] = useState<ServiceItem>(vendor.services[0]);
-  const [selectedStaff, setSelectedStaff] = useState<string>(vendor.staff[0]?.name || "Lead Specialist");
-  const [selectedSlot, setSelectedSlot] = useState<string>(vendor.slots[0] || "10:00 AM");
+  const [selectedStaff, setSelectedStaff] = useState<string>(vendor.staff[0].name);
   const [selectedDate, setSelectedDate] = useState<string>("Today, Oct 1");
-  const [showCheckout, setShowCheckout] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState<string>(vendor.slots[0]);
 
-  // Checkout form
+  // Reviews state (combines catalog reviews + live DB reviews)
+  const [reviewsList, setReviewsList] = useState<ReviewItem[]>(vendor.customerReviews || []);
+
+  // Checkout Modal State
+  const [showCheckout, setShowCheckout] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [paymentMode, setPaymentMode] = useState<"online" | "at_venue">("at_venue");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Fetch live reviews on mount
+  useEffect(() => {
+    async function loadReviews() {
+      try {
+        const res = await fetch(`/api/vendor/${slug}/reviews`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.reviews && data.reviews.length > 0) {
+            setReviewsList(data.reviews);
+          }
+        }
+      } catch (err) {
+        console.error("Could not fetch reviews:", err);
+      }
+    }
+    loadReviews();
+  }, [slug]);
 
   async function handleConfirmBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -614,14 +125,16 @@ export default function VendorStorefrontPage() {
               <Star className="w-3.5 h-3.5 fill-[#222222] text-[#222222]" /> {vendor.rating.toFixed(2)}
             </span>
             <span>•</span>
-            <span className="underline font-semibold text-[#222222]">{vendor.reviews} reviews</span>
+            <a href="#reviews-section" className="underline font-semibold text-[#222222] cursor-pointer">
+              {reviewsList.length > 0 ? reviewsList.length : vendor.reviews} verified reviews
+            </a>
             <span>•</span>
             <span className="bg-[#F7F7F7] text-[#222222] font-bold px-2 py-0.5 rounded-md">
               {vendor.category}
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" /> {vendor.area}
+              <MapPin className="w-3.5 h-3.5" /> {vendor.area}, {vendor.city}
             </span>
           </div>
         </div>
@@ -817,7 +330,7 @@ export default function VendorStorefrontPage() {
                   <span className="text-xs text-[#717171]"> / slot</span>
                 </div>
                 <div className="flex items-center gap-1 text-xs font-semibold text-[#222222]">
-                  <Star className="w-3.5 h-3.5 fill-[#222222]" /> {vendor.rating.toFixed(2)} • {vendor.reviews} reviews
+                  <Star className="w-3.5 h-3.5 fill-[#222222]" /> {vendor.rating.toFixed(2)} • {reviewsList.length} reviews
                 </div>
               </div>
 
@@ -914,6 +427,145 @@ export default function VendorStorefrontPage() {
             </div>
           </div>
         </div>
+
+        {/* Airbnb Style Reviews & Ratings Section */}
+        <section id="reviews-section" className="border-t border-[#EBEBEB] pt-12 space-y-8">
+          {/* Guest Favorite Banner */}
+          <div className="border border-[#DDDDDD] rounded-3xl p-8 bg-gradient-to-b from-neutral-50/50 to-white flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+            <div className="flex items-center gap-4">
+              <div className="h-16 w-16 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+                <Award className="w-8 h-8" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 justify-center md:justify-start">
+                  <span className="text-2xl font-extrabold text-[#222222]">Guest favorite</span>
+                  <Sparkles className="w-5 h-5 text-amber-500 fill-amber-500" />
+                </div>
+                <p className="text-xs text-[#717171] mt-1 max-w-md">
+                  One of the most loved businesses on Slotly based on genuine ratings, client reviews, and zero concurrency lockouts.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-8 border-t md:border-t-0 md:border-l border-[#EBEBEB] pt-4 md:pt-0 md:pl-8">
+              <div className="text-center">
+                <div className="text-3xl font-extrabold text-[#222222]">
+                  {vendor.rating.toFixed(2)}
+                </div>
+                <div className="flex items-center justify-center mt-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star key={s} className="w-3.5 h-3.5 fill-[#222222] text-[#222222]" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="text-center">
+                <div className="text-3xl font-extrabold text-[#222222]">
+                  {reviewsList.length}
+                </div>
+                <div className="text-[11px] font-bold text-[#717171] underline mt-1">
+                  Reviews
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Airbnb Category Rating Breakdown Bars */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
+            <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-1">
+              <span className="text-[#717171] text-[10px] font-bold uppercase tracking-wider block">Cleanliness</span>
+              <div className="font-extrabold text-[#222222] text-sm">4.9</div>
+              <div className="h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div className="h-full bg-[#222222] w-[98%]"></div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-1">
+              <span className="text-[#717171] text-[10px] font-bold uppercase tracking-wider block">Accuracy</span>
+              <div className="font-extrabold text-[#222222] text-sm">5.0</div>
+              <div className="h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div className="h-full bg-[#222222] w-full"></div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-1">
+              <span className="text-[#717171] text-[10px] font-bold uppercase tracking-wider block">Communication</span>
+              <div className="font-extrabold text-[#222222] text-sm">4.9</div>
+              <div className="h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div className="h-full bg-[#222222] w-[98%]"></div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-1">
+              <span className="text-[#717171] text-[10px] font-bold uppercase tracking-wider block">Location</span>
+              <div className="font-extrabold text-[#222222] text-sm">4.8</div>
+              <div className="h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div className="h-full bg-[#222222] w-[96%]"></div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-1">
+              <span className="text-[#717171] text-[10px] font-bold uppercase tracking-wider block">Specialist Skill</span>
+              <div className="font-extrabold text-[#222222] text-sm">5.0</div>
+              <div className="h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div className="h-full bg-[#222222] w-full"></div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-1">
+              <span className="text-[#717171] text-[10px] font-bold uppercase tracking-wider block">Value</span>
+              <div className="font-extrabold text-[#222222] text-sm">4.9</div>
+              <div className="h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div className="h-full bg-[#222222] w-[98%]"></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Reviews Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+            {reviewsList.map((rev) => (
+              <div
+                key={rev.id}
+                className="p-6 rounded-3xl border border-[#DDDDDD] bg-white hover:border-[#717171] transition-colors space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`h-10 w-10 rounded-full ${rev.avatarBg || "bg-[#222222]"} text-white flex items-center justify-center font-bold text-xs`}
+                    >
+                      {rev.author[0]}
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-sm text-[#222222]">{rev.author}</div>
+                      <div className="text-[11px] text-[#717171] flex items-center gap-1.5">
+                        <span>{rev.date}</span>
+                        <span>•</span>
+                        <span className="text-emerald-700 font-semibold flex items-center gap-0.5">
+                          <CheckCircle2 className="w-3 h-3" /> Verified client
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className={`w-3.5 h-3.5 ${
+                          s <= rev.rating ? "fill-[#222222] text-[#222222]" : "text-neutral-200"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-xs text-[#222222] leading-relaxed font-normal">
+                  {rev.comment}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
 
       {/* Checkout Modal / Reservation Drawer */}
@@ -930,7 +582,7 @@ export default function VendorStorefrontPage() {
               </div>
               <button
                 onClick={() => setShowCheckout(false)}
-                className="text-[#717171] hover:text-[#222222] p-1.5 rounded-full hover:bg-[#F7F7F7] transition-colors"
+                className="text-[#717171] hover:text-[#222222] p-1.5 rounded-full hover:bg-[#F7F7F7] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1043,14 +695,14 @@ export default function VendorStorefrontPage() {
                   <button
                     type="button"
                     onClick={() => setShowCheckout(false)}
-                    className="h-10 px-4 rounded-full border border-[#DDDDDD] hover:bg-[#F7F7F7] text-xs font-bold text-[#222222]"
+                    className="h-10 px-4 rounded-full border border-[#DDDDDD] hover:bg-[#F7F7F7] text-xs font-bold text-[#222222] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="h-11 px-6 rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] hover:opacity-95 text-white font-extrabold text-xs shadow-md disabled:opacity-50"
+                    className="h-11 px-6 rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] hover:opacity-95 text-white font-extrabold text-xs shadow-md disabled:opacity-50 cursor-pointer"
                   >
                     {loading ? "Confirming..." : "Confirm Reservation"}
                   </button>

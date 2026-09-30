@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db, eq, desc } from "@slotly/db";
-import { bookings, vendors, services, staff } from "@slotly/db/schema";
+import { bookings, vendors, services, staff, reviews } from "@slotly/db/schema";
 
 export async function GET() {
   const session = await auth.api.getSession({
@@ -15,7 +15,7 @@ export async function GET() {
 
   const customerId = session.user.id;
 
-  // Fetch bookings for this customer
+  // Fetch bookings for this customer with review state
   const userBookings = await db
     .select({
       id: bookings.id,
@@ -32,11 +32,15 @@ export async function GET() {
       vendorCity: vendors.city,
       serviceName: services.name,
       staffName: staff.name,
+      reviewId: reviews.id,
+      reviewRating: reviews.rating,
+      reviewComment: reviews.comment,
     })
     .from(bookings)
     .leftJoin(vendors, eq(bookings.vendorId, vendors.id))
     .leftJoin(services, eq(bookings.serviceId, services.id))
     .leftJoin(staff, eq(bookings.staffId, staff.id))
+    .leftJoin(reviews, eq(bookings.id, reviews.bookingId))
     .where(eq(bookings.customerId, customerId))
     .orderBy(desc(bookings.createdAt));
 

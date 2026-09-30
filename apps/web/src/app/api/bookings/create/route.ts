@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { db, eq } from "@slotly/db";
-import { bookings, vendors, services, staff, users } from "@slotly/db/schema";
+import { db, eq, and } from "@slotly/db";
+import { bookings, vendors, services, staff, users, organizations } from "@slotly/db/schema";
+import { VENDOR_CATALOG } from "@/lib/catalog";
 import { z } from "zod";
 
 const createBookingSchema = z.object({
@@ -56,46 +57,112 @@ export async function POST(request: Request) {
       }
     }
 
-    // 2. Resolve vendor by slug or fallback to first vendor
+    // 2. Resolve vendor by slug or auto-provision from catalog
     let vendorRecord = await db
       .select()
       .from(vendors)
       .where(eq(vendors.slug, data.vendorSlug))
       .limit(1);
 
-    if (vendorRecord.length === 0) {
-      // Fetch any available vendor
-      const allVendors = await db.select().from(vendors).limit(1);
-      if (allVendors.length > 0) {
-        vendorRecord = allVendors;
+    let vendorId: string;
+
+    if (vendorRecord.length > 0) {
+      vendorId = vendorRecord[0].id;
+    } else {
+      const catalogItem = VENDOR_CATALOG[data.vendorSlug];
+      const orgId = `org_${data.vendorSlug.replace(/[^a-z0-9_-]/g, "_")}`;
+
+      // Ensure organization exists
+      const existingOrg = await db
+        .select()
+        .from(organizations)
+        .where(eq(organizations.slug, data.vendorSlug))
+        .limit(1);
+
+      let finalOrgId = orgId;
+      if (existingOrg.length > 0) {
+        finalOrgId = existingOrg[0].id;
+      } else {
+        await db
+          .insert(organizations)
+          .values({
+            id: orgId,
+            name: catalogItem?.name || data.vendorSlug,
+            slug: data.vendorSlug,
+          })
+          .onConflictDoNothing();
       }
+
+      // Create vendor profile
+      const [newVendor] = await db
+        .insert(vendors)
+        .values({
+          organizationId: finalOrgId,
+          slug: data.vendorSlug,
+          name: catalogItem?.name || data.vendorSlug,
+          phone: "+91 98765 43210",
+          address: catalogItem?.area || "Indiranagar 100ft Road",
+          city: catalogItem?.city || "Bangalore",
+          lat: 12.9716,
+          lng: 77.5946,
+          status: "approved",
+          ratingAvg: catalogItem?.rating ? catalogItem.rating.toString() : "4.95",
+          ratingCount: catalogItem?.reviews || 10,
+        })
+        .returning();
+
+      vendorId = newVendor.id;
     }
 
-    const vendorId = vendorRecord[0]?.id;
+    // 3. Resolve service
+    let serviceRecord = await db
+      .select()
+      .from(services)
+      .where(and(eq(services.vendorId, vendorId), eq(services.name, data.serviceName)))
+      .limit(1);
 
-    // 3. Resolve service and staff
-    let serviceId: string | undefined;
-    let staffId: string | undefined;
-
-    if (vendorId) {
-      const vendorServices = await db
-        .select()
-        .from(services)
-        .where(eq(services.vendorId, vendorId));
-      serviceId = vendorServices[0]?.id;
-
-      const vendorStaff = await db
-        .select()
-        .from(staff)
-        .where(eq(staff.vendorId, vendorId));
-      staffId = vendorStaff[0]?.id;
+    let serviceId: string;
+    if (serviceRecord.length > 0) {
+      serviceId = serviceRecord[0].id;
+    } else {
+      const [newSvc] = await db
+        .insert(services)
+        .values({
+          vendorId,
+          name: data.serviceName,
+          description: `${data.serviceName} at ${data.vendorSlug}`,
+          durationMinutes: 45,
+          bufferMinutes: 15,
+          pricePaise: Math.round(data.priceRupees * 100),
+          isActive: true,
+        })
+        .returning();
+      serviceId = newSvc.id;
     }
 
-    // Fallback generated IDs if schema requires non-null
-    const fallbackServiceId = serviceId || (await getOrCreateFallbackService(vendorId));
-    const fallbackStaffId = staffId || (await getOrCreateFallbackStaff(vendorId));
+    // 4. Resolve staff specialist
+    let staffRecord = await db
+      .select()
+      .from(staff)
+      .where(and(eq(staff.vendorId, vendorId), eq(staff.name, data.staffName)))
+      .limit(1);
 
-    // 4. Generate reference code
+    let staffId: string;
+    if (staffRecord.length > 0) {
+      staffId = staffRecord[0].id;
+    } else {
+      const [newSt] = await db
+        .insert(staff)
+        .values({
+          vendorId,
+          name: data.staffName,
+          isActive: true,
+        })
+        .returning();
+      staffId = newSt.id;
+    }
+
+    // 5. Generate reference code
     const randomCode = `SLOT-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const pricePaise = Math.round(data.priceRupees * 100);
@@ -110,9 +177,9 @@ export async function POST(request: Request) {
       .insert(bookings)
       .values({
         code: randomCode,
-        vendorId: vendorId || (await getOrCreateDefaultVendor()),
-        staffId: fallbackStaffId,
-        serviceId: fallbackServiceId,
+        vendorId,
+        staffId,
+        serviceId,
         customerId,
         startsAt,
         endsAt,
@@ -137,22 +204,4 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-}
-
-async function getOrCreateDefaultVendor(): Promise<string> {
-  const existing = await db.select().from(vendors).limit(1);
-  if (existing.length > 0) return existing[0].id;
-  throw new Error("No vendor found");
-}
-
-async function getOrCreateFallbackService(vendorId?: string): Promise<string> {
-  const existing = await db.select().from(services).limit(1);
-  if (existing.length > 0) return existing[0].id;
-  throw new Error("No service found");
-}
-
-async function getOrCreateFallbackStaff(vendorId?: string): Promise<string> {
-  const existing = await db.select().from(staff).limit(1);
-  if (existing.length > 0) return existing[0].id;
-  throw new Error("No staff found");
 }

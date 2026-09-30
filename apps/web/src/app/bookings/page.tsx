@@ -10,6 +10,8 @@ import {
   ArrowRight,
   Building,
   CheckCircle2,
+  Star,
+  MessageSquare,
 } from "lucide-react";
 
 interface CustomerBooking {
@@ -27,6 +29,9 @@ interface CustomerBooking {
   vendorCity: string | null;
   serviceName: string | null;
   staffName: string | null;
+  reviewId: string | null;
+  reviewRating: number | null;
+  reviewComment: string | null;
 }
 
 export default function CustomerBookingsPage() {
@@ -65,7 +70,7 @@ export default function CustomerBookingsPage() {
             My Reservations & Passes
           </h1>
           <p className="text-xs text-[#717171] mt-1 font-medium">
-            Review your upcoming appointments, check entry passes, and manage schedules
+            Review your upcoming appointments, check entry passes, and share verified reviews
           </p>
         </div>
 
@@ -125,7 +130,13 @@ export default function CustomerBookingsPage() {
                     <span className="font-mono text-xs font-bold bg-[#F7F7F7] px-3 py-1.5 rounded-full border border-[#DDDDDD] text-[#222222]">
                       {b.code}
                     </span>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5">
+                    <span
+                      className={`text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full flex items-center gap-1.5 ${
+                        b.status === "cancelled"
+                          ? "bg-red-50 text-red-800 border border-red-200"
+                          : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      }`}
+                    >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {b.status}
                     </span>
@@ -139,9 +150,9 @@ export default function CustomerBookingsPage() {
                       Service Treatment
                     </span>
                     <div className="font-bold text-[#222222] text-sm">
-                      {b.serviceName || "Signature Haircut & Blowdry"}
+                      {b.serviceName || "Signature Appointment"}
                     </div>
-                    <div className="text-[#717171] text-[11px]">45 mins appointment</div>
+                    <div className="text-[#717171] text-[11px]">Reserved slot</div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F7F7F7] space-y-1">
@@ -149,9 +160,9 @@ export default function CustomerBookingsPage() {
                       Assigned Specialist
                     </span>
                     <div className="font-bold text-[#222222] text-sm">
-                      {b.staffName || "Alex Rivera"}
+                      {b.staffName || "Verified Specialist"}
                     </div>
-                    <div className="text-[#717171] text-[11px]">Verified professional</div>
+                    <div className="text-[#717171] text-[11px]">Confirmed professional</div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F7F7F7] space-y-1">
@@ -167,6 +178,30 @@ export default function CustomerBookingsPage() {
                   </div>
                 </div>
 
+                {/* Review status preview if already submitted */}
+                {b.reviewRating && (
+                  <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-100 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-3.5 h-3.5 ${
+                              s <= b.reviewRating!
+                                ? "fill-[#FF385C] text-[#FF385C]"
+                                : "text-neutral-300"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-bold text-[#222222]">&ldquo;{b.reviewComment}&rdquo;</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
+                      Verified Review
+                    </span>
+                  </div>
+                )}
+
                 {/* Bottom Row: Actions */}
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#EBEBEB]">
                   <div className="text-xs text-[#717171] flex items-center gap-1.5">
@@ -175,6 +210,15 @@ export default function CustomerBookingsPage() {
                   </div>
 
                   <div className="flex items-center gap-3 w-full sm:w-auto">
+                    {!b.reviewRating && b.status === "confirmed" && (
+                      <Link
+                        href={`/booking/${b.code}`}
+                        className="w-full sm:w-auto h-10 px-4 rounded-full border border-[#DDDDDD] hover:bg-[#F7F7F7] text-[#222222] text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-[#FF385C]" /> Write Review
+                      </Link>
+                    )}
+
                     <Link
                       href={`/booking/${b.code}`}
                       className="w-full sm:w-auto h-10 px-5 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"

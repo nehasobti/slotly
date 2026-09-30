@@ -149,6 +149,9 @@ const LISTINGS = [
 
 export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [searchWhere, setSearchWhere] = useState("");
+  const [searchService, setSearchService] = useState("");
+  const [searchWhen, setSearchWhen] = useState("all");
   const [liked, setLiked] = useState<Record<string, boolean>>({});
 
   function toggleLike(id: string, e: React.MouseEvent) {
@@ -156,14 +159,46 @@ export default function HomePage() {
     setLiked((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
-  const filteredListings =
-    selectedCategory === "all"
-      ? LISTINGS
-      : LISTINGS.filter(
-          (item) =>
-            item.category.toLowerCase().includes(selectedCategory) ||
-            CATEGORIES.find((c) => c.id === selectedCategory)?.name.includes(item.category),
-        );
+  function handleResetFilters() {
+    setSelectedCategory("all");
+    setSearchWhere("");
+    setSearchService("");
+    setSearchWhen("all");
+  }
+
+  const isFiltered =
+    selectedCategory !== "all" ||
+    searchWhere.trim() !== "" ||
+    searchService.trim() !== "" ||
+    searchWhen !== "all";
+
+  const filteredListings = LISTINGS.filter((item) => {
+    // 1. Category Filter
+    const matchesCat =
+      selectedCategory === "all" ||
+      item.category.toLowerCase().includes(selectedCategory) ||
+      Boolean(CATEGORIES.find((c) => c.id === selectedCategory)?.name.includes(item.category));
+
+    // 2. Where Filter
+    const matchesWhere =
+      !searchWhere.trim() ||
+      item.area.toLowerCase().includes(searchWhere.toLowerCase().trim());
+
+    // 3. Service Filter
+    const matchesService =
+      !searchService.trim() ||
+      item.name.toLowerCase().includes(searchService.toLowerCase().trim()) ||
+      item.servicePreview.toLowerCase().includes(searchService.toLowerCase().trim()) ||
+      item.category.toLowerCase().includes(searchService.toLowerCase().trim());
+
+    // 4. When Filter
+    const matchesWhen =
+      searchWhen === "all" ||
+      (searchWhen === "today" && item.nextSlot.toLowerCase().includes("today")) ||
+      (searchWhen === "tomorrow" && item.nextSlot.toLowerCase().includes("tomorrow"));
+
+    return matchesCat && matchesWhere && matchesService && matchesWhen;
+  });
 
   return (
     <div className="min-h-screen bg-white text-[#222222] font-sans antialiased">
@@ -191,8 +226,9 @@ export default function HomePage() {
               </label>
               <input
                 type="text"
-                defaultValue="Bangalore, Karnataka"
-                placeholder="Search neighborhood"
+                value={searchWhere}
+                onChange={(e) => setSearchWhere(e.target.value)}
+                placeholder="Indiranagar, Koramangala..."
                 className="w-full text-xs font-semibold text-[#222222] bg-transparent outline-none truncate"
               />
             </div>
@@ -204,7 +240,9 @@ export default function HomePage() {
               </label>
               <input
                 type="text"
-                placeholder="Haircut, Dental, Turf..."
+                value={searchService}
+                onChange={(e) => setSearchService(e.target.value)}
+                placeholder="Haircut, Dental, Turf, Piano..."
                 className="w-full text-xs font-semibold text-[#222222] placeholder:text-[#717171] bg-transparent outline-none truncate"
               />
             </div>
@@ -215,10 +253,21 @@ export default function HomePage() {
                 <label className="text-[10px] uppercase font-extrabold text-[#222222] tracking-wider block">
                   When
                 </label>
-                <span className="text-xs font-semibold text-[#717171]">Any open slot</span>
+                <select
+                  value={searchWhen}
+                  onChange={(e) => setSearchWhen(e.target.value)}
+                  className="text-xs font-semibold text-[#222222] bg-transparent outline-none cursor-pointer"
+                >
+                  <option value="all">Any open slot</option>
+                  <option value="today">Available Today</option>
+                  <option value="tomorrow">Available Tomorrow</option>
+                </select>
               </div>
 
-              <button className="h-12 w-12 rounded-full bg-[#FF385C] hover:bg-[#E00B41] flex items-center justify-center text-white shadow-md transition-colors cursor-pointer shrink-0 ml-2">
+              <button
+                type="button"
+                className="h-12 w-12 rounded-full bg-[#FF385C] hover:bg-[#E00B41] flex items-center justify-center text-white shadow-md transition-colors cursor-pointer shrink-0 ml-2"
+              >
                 <Search className="w-5 h-5 stroke-[2.5]" />
               </button>
             </div>
@@ -254,17 +303,41 @@ export default function HomePage() {
             })}
           </div>
 
-          <button className="hidden lg:flex items-center gap-2 border border-[#DDDDDD] rounded-xl px-4 py-2.5 text-xs font-semibold text-[#222222] hover:border-black transition-colors shrink-0 cursor-pointer">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Filters</span>
-          </button>
+          {isFiltered && (
+            <button
+              onClick={handleResetFilters}
+              className="text-xs font-bold text-[#FF385C] hover:underline shrink-0 px-2"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Airbnb Card Grid */}
-      <main className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
-          {filteredListings.map((listing) => (
+      {/* Live Counter & Card Grid */}
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-[#717171]">
+            Showing {filteredListings.length} {filteredListings.length === 1 ? "place" : "places"} available in Bangalore
+          </span>
+        </div>
+
+        {filteredListings.length === 0 ? (
+          <div className="py-20 text-center space-y-4 max-w-md mx-auto">
+            <h3 className="text-lg font-extrabold text-[#222222]">No places match your search</h3>
+            <p className="text-xs text-[#717171]">
+              Try adjusting your neighborhood name, search for another treatment, or clear the search filters.
+            </p>
+            <button
+              onClick={handleResetFilters}
+              className="h-10 px-5 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Reset All Filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
+            {filteredListings.map((listing) => (
             <Link href={`/v/${listing.id}`} key={listing.id} className="group block cursor-pointer">
               {/* Image Aspect Box with Airbnb rounded corners & heart */}
               <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-slate-100 shadow-xs mb-3">
