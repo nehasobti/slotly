@@ -132,7 +132,7 @@ const LISTINGS = [
     isGuestFavorite: false,
   },
   {
-    id: "l8",
+    id: "strike-cricket",
     name: "Strike Zone Cricket Nets & Bowling Machine",
     area: "Sarjapur Road, Bangalore",
     distance: "4.1 km away",
