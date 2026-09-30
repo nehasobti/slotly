@@ -65,9 +65,11 @@ function LoginForm() {
   async function handleGoogleLogin() {
     setError(null);
     try {
+      const isVendorIntent = searchParams.get("role") === "vendor";
+      const targetCallback = callbackUrl || (isVendorIntent ? "/onboarding" : "/");
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: callbackUrl || "/",
+        callbackURL: targetCallback,
       });
     } catch (err: any) {
       setError(err?.message || "Failed to initiate Google sign in.");
