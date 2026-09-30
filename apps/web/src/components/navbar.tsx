@@ -132,6 +132,14 @@ export function Navbar() {
                       <div className="text-xs text-[#717171] truncate">{session.user.email}</div>
                     </div>
 
+                    <Link
+                      href="/bookings"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-3 hover:bg-[#F7F7F7] font-semibold text-[#222222]"
+                    >
+                      <Calendar className="w-4 h-4 text-[#FF385C]" /> My Bookings
+                    </Link>
+
                     {isAdmin ? (
                       <Link
                         href="/admin"
