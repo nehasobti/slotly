@@ -10,6 +10,7 @@ const navItems = [
   { label: "Staff & Hours", href: "/dashboard/staff" },
   { label: "Calendar & Slots", href: "/dashboard/calendar" },
   { label: "Earnings", href: "/dashboard/earnings" },
+  { label: "Settings", href: "/dashboard/settings" },
 ];
 
 export function HostNavbar() {
