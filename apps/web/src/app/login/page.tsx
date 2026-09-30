@@ -23,10 +23,22 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const res = await authClient.signIn.email({
+      let res = await authClient.signIn.email({
         email,
         password,
       });
+
+      // Self-healing: if demo account hasn't been seeded yet, auto-seed database and retry
+      if (
+        res.error &&
+        ["customer@slotly.app", "vendor@aura-spa.com", "admin@slotly.app"].includes(email)
+      ) {
+        await fetch("/api/seed/demo-users", { method: "POST" });
+        res = await authClient.signIn.email({
+          email,
+          password,
+        });
+      }
 
       if (res.error) {
         setError(res.error.message || "Failed to sign in. Please check your credentials.");
